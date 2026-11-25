@@ -255,7 +255,7 @@ html.light .overlay{background:rgba(40,30,20,.35)}
       <div class="thumbs" id="thumbs"></div>
       <div class="photos"><button class="btn-line" id="addPhotos" type="button">ADD MY PHOTOS</button><button class="btn-line" id="clearPhotos" type="button">CLEAR</button></div>
       <input type="file" id="photoInput" accept="image/*" multiple hidden>
-      <button class="btn-line" id="xferBtn" type="button">TRANSFER PROGRESS</button>
+      <button class="btn-line" id="xferBtn" type="button">TRANSFER PROGRESS</button><button class="btn-line" id="gotoBtn" type="button">GO TO LEVEL</button>
       <button class="btn-line" id="tutBtn" type="button">SHOW TUTORIAL AGAIN</button>
       <button class="btn-line" id="homeBtn" type="button">HOME</button>
       <button class="btn-line" id="closeSet" type="button">CLOSE</button>
@@ -817,6 +817,12 @@ $('#xferLoad').onclick=()=>{const raw=$('#xferIn').value.trim();if(!raw){$('#xfe
   let o;try{if(!raw.startsWith('QD1-'))throw 0;o=JSON.parse(decodeURIComponent(escape(atob(raw.slice(4)))))}catch(e){$('#xferMsg').textContent='This code is not valid';return}
   Object.keys(o).forEach(k=>{if(XKEYS.includes(k))store.set(k,o[k])});XKEYS.forEach(k=>{});
   Object.keys(localStorage).forEach(k=>{if(k.startsWith('qd_ch_'))try{localStorage.removeItem(k)}catch(e){}});location.reload()};
+
+// owner-only jump: PIN + level number, so family progress can be restored from the same link
+$('#gotoBtn').onclick=()=>{const pin=prompt('PIN');if(pin===null)return;
+  let h=0;for(const c of pin)h=(h*31+c.charCodeAt(0))>>>0;if(h!==1686386){alert('Wrong PIN');return}
+  const n=parseInt(prompt('Level number'),10);if(!(n>=1&&n<=100000)){return}
+  $('#settings').classList.add('hidden');$('#home').classList.add('hidden');$('#game').classList.remove('hidden');layout();loadLevel(n-1)};
 $('#retryBtn').onclick=()=>loadLevel(st.idx);
 $('#prevLvl').onclick=()=>{$('#settings').classList.add('hidden');loadLevel(st.idx-1)};
 $('#nextLvl').onclick=()=>{$('#settings').classList.add('hidden');loadLevel(st.idx+1)};
