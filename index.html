@@ -519,6 +519,8 @@ function sceneURL(scene,variant){const k=scene+':'+variant;if(artCache.has(k))re
 // ---------- storage ----------
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 const store={get(k,d){try{const v=localStorage.getItem('qd_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('qd_'+k,JSON.stringify(v))}catch(e){}}};
+// a link ending in #QD1-... restores saved progress in one tap
+(()=>{const h=decodeURIComponent(location.hash.slice(1));if(!h.startsWith('QD1-'))return;try{const o=JSON.parse(decodeURIComponent(escape(atob(h.slice(4)))));['level','pbase','profile','theme','pattern','timer','sfx','mixN','tutDone','slots','shuf'].forEach(k=>{if(k in o)store.set(k,o[k])});Object.keys(localStorage).forEach(k=>{if(k.startsWith('qd_ch_'))localStorage.removeItem(k)})}catch(e){}history.replaceState(null,'',location.pathname+location.search)})();
 
 // ---------- game ----------
 const $=s=>document.querySelector(s);
