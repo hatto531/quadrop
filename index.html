@@ -517,6 +517,7 @@ function sceneURL(scene,variant){const k=scene+':'+variant;if(artCache.has(k))re
   P[scene](x,g);const u=cv.toDataURL('image/jpeg',.92);artCache.set(k,u);return u}
 
 // ---------- storage ----------
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 const store={get(k,d){try{const v=localStorage.getItem('qd_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('qd_'+k,JSON.stringify(v))}catch(e){}}};
 
 // ---------- game ----------
@@ -554,22 +555,25 @@ const BANK_FAMILY={"misty-forest": "forestcool", "white-trunks": "forestcool", "
 const SPARSE=new Set(["lone-tree", "sparkler", "grass-blur", "kestrel", "moon-branches", "car-mirror", "red-ivy", "lake-fisher", "carnation", "city-window", "glenfinnan", "coffee-table", "tree-moon", "sea-waves", "cherries", "shells", "hummingbird", "fern", "barn-owl", "balloons", "train-window", "puffin-water", "castle-lit", "giraffes", "misty-mountains", "umbrella", "lake-house", "raindrops", "marina", "red-flower-sky", "plums", "wet-leaves", "pumpkins", "milky-way", "library-bw", "gourds", "empty-coffee", "twin-towers", "spider-web", "red-creeper", "dunes", "red-peppers", "gull-rock", "red-maple-blur", "reeds-lake", "white-street", "tulips-rw", "empire-dusk", "istanbul-sunset", "white-horse-fog", "gull-stone", "gulls-hand", "sunflowers", "pumpkin-pile"]);// big empty areas or one repeated pattern: hard levels only
 // pick n bank images, spreading across families so similar images rarely meet in one level
 // pick n bank images for a level: one per look-alike family, newest photos first, and none from the level before
-function pickBank(n,seed,allowSparse,lvl,avoid){const rng=mulberry32(seed),groups=new Map(),maxTier=lvl<60?0:lvl<120?1:2;
-  const ok=i=>(allowSparse||!SPARSE.has(BANK[i]))&&(BANK_TIER[BANK[i]]??2)<=maxTier;
-  const fresh=i=>!avoid||!avoid.has(i);
-  shuffle([...BANK.keys()],rng).filter(ok).sort((a,b)=>fresh(b)-fresh(a)).forEach(i=>{const f=(BANK_FAMILY[BANK[i]]||BANK[i]).replace(/\d+$/,'');if(!groups.has(f))groups.set(f,[]);groups.get(f).push(i)});
-  const fams=shuffle([...groups.keys()],rng).sort((a,b)=>fresh(groups.get(b)[0])-fresh(groups.get(a)[0])),out=[];
-  while(out.length<n&&fams.some(f=>groups.get(f).length))for(const f of fams){const g=groups.get(f);if(g.length&&out.length<n)out.push(g.shift())}
-  if(out.length<n)shuffle([...BANK.keys()],rng).forEach(i=>{if(out.length<n&&!out.includes(i))out.push(i)});
+function pickBank(n,seed,allowSparse,lvl,avoid){const rng=mulberry32(seed),maxTier=lvl<60?0:lvl<120?1:2;
+  const fam=i=>(BANK_FAMILY[BANK[i]]||BANK[i]).replace(/\d+$/,'');
+  const cand=shuffle([...BANK.keys()],rng).filter(i=>(allowSparse||!SPARSE.has(BANK[i]))&&(BANK_TIER[BANK[i]]??2)<=maxTier);
+  const fresh=cand.filter(i=>!avoid||!avoid.has(i)),stale=cand.filter(i=>avoid&&avoid.has(i)),out=[],uf=new Set();
+  const add=(list,uniq)=>{for(const i of list){if(out.length>=n)break;if(out.includes(i)||(uniq&&uf.has(fam(i))))continue;out.push(i);uf.add(fam(i))}};
+  add(fresh,true);add(fresh,false);add(stale,true);add(stale,false);add(shuffle([...BANK.keys()],rng),false);
   return shuffle(out,rng)}
+// images seen in the last few levels are kept out so every level feels new
+const RECENT_LEVELS=4;
+function recentAvoid(){const names=store.get('recent',[]),set=new Set();names.forEach(nm=>{const i=BANK.indexOf(nm);if(i>=0)set.add(i)});return set}
+function pushRecent(idxSet){if(!idxSet)return;let r=store.get('recent',[]);r=r.concat([...idxSet].map(i=>BANK[i]));const keep=RECENT_LEVELS*12;store.set('recent',r.slice(-keep))}
 // decoded images stay in memory so pieces never show an empty colour before their picture
 const imgCache=new Map();
 function preload(urls,ms){return Promise.race([Promise.all(urls.map(u=>{if(imgCache.has(u))return imgCache.get(u).p;const im=new Image();im.src=u;const pr=(im.decode?im.decode():new Promise(r=>{im.onload=r})).catch(()=>{});imgCache.set(u,{im,p:pr});return pr})),new Promise(r=>setTimeout(r,ms||4000))])}
 function loadLevel(i){st.idx=Math.max(0,i);store.set('level',st.idx);
   const hard=isHard(st.idx),L=hard?makeLevel(PBASE*3+70000+st.idx,isMaster(st.idx)?MASTER:HARD):makeLevel(normalSeed(st.idx-Math.floor((st.idx+1)/10)));
-  st.rows=L.rows;st.nimg=L.nimg;$('#game').classList.toggle('hard',hard);$('#game').classList.toggle('master',hard&&isMaster(st.idx));document.documentElement.classList.toggle('hardmode',hard);document.documentElement.classList.toggle('mastermode',hard&&isMaster(st.idx));layout();st.L=L;st.board=L.board.slice();st.stacks=L.stacks.map(s=>s.slice());const bankOrd=pickBank(L.nimg-Math.min(st.mixN>=12?L.nimg:st.mixN,photos.length),L.seed*13+5,hard,st.idx,st.prevBank);
+  st.rows=L.rows;st.nimg=L.nimg;$('#game').classList.toggle('hard',hard);$('#game').classList.toggle('master',hard&&isMaster(st.idx));document.documentElement.classList.toggle('hardmode',hard);document.documentElement.classList.toggle('mastermode',hard&&isMaster(st.idx));layout();st.L=L;st.board=L.board.slice();st.stacks=L.stacks.map(s=>s.slice());const bankOrd=pickBank(L.nimg-Math.min(st.mixN>=12?L.nimg:st.mixN,photos.length),L.seed*13+5,hard,st.idx,(st.lastIdx!==st.idx||!st.curBank)?(pushRecent(st.lastIdx!==undefined&&st.lastIdx!==st.idx?st.curBank:null),recentAvoid()):st.avoidSet);
   const MIX_N=st.mixN,pool=MIX_N?photos:[],ord=shuffle([...pool.keys()],mulberry32(L.seed*31+7)),nMine=Math.min(MIX_N>=12?L.nimg:MIX_N,pool.length),slots=shuffle([...Array(L.nimg).keys()],mulberry32(L.seed*17+3)).slice(0,nMine);
-  if(st.lastIdx!==st.idx){st.prevBank=st.curBank;st.lastIdx=st.idx}st.curBank=new Set(bankOrd);
+  if(st.lastIdx!==st.idx){st.avoidSet=recentAvoid();st.lastIdx=st.idx}st.curBank=new Set(bankOrd);
   const nonPhoto=[...Array(L.nimg).keys()].filter(k=>!slots.includes(k));
   st.urls=L.scenes.map((sc,k)=>{const j=slots.indexOf(k);if(j>=0)return blobURL(pool[ord[(j+st.idx*MIX_N)%pool.length]]);const b=bankOrd[nonPhoto.indexOf(k)];return b!==undefined?'bank/'+BANK[b]+'.jpg':blobURL(sceneURL(sc,L.variant+(k>=NSCENES?7777:0)))});
   st.done=0;st.moves=0;st.combo=0;st.prevHit=false;st.busy=true;
