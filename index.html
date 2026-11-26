@@ -282,6 +282,16 @@ html.light .overlay{background:rgba(40,30,20,.35)}
       <button class="btn-line" id="notNow" type="button" style="width:100%">NOT NOW</button>
     </div>
   </div>
+  <div id="gotoDlg" class="overlay center hidden">
+    <div class="card" role="dialog" aria-label="Go to level">
+      <h2>GO TO LEVEL</h2>
+      <input id="gotoPin" class="xfer" type="password" inputmode="numeric" placeholder="PIN" aria-label="PIN" style="min-height:0;height:48px;text-align:center;font-size:18px">
+      <input id="gotoNum" class="xfer" type="number" inputmode="numeric" placeholder="Level number" aria-label="Level number" style="min-height:0;height:48px;text-align:center;font-size:18px">
+      <p class="ob-err" id="gotoMsg" aria-live="polite"></p>
+      <button class="btn-gold" id="gotoGo" type="button">GO</button>
+      <button class="btn-line" id="gotoClose" type="button" style="width:100%">CLOSE</button>
+    </div>
+  </div>
   <div id="xferDlg" class="overlay center hidden">
     <div class="card" role="dialog" aria-label="Transfer progress">
       <h2>TRANSFER PROGRESS</h2>
@@ -819,10 +829,12 @@ $('#xferLoad').onclick=()=>{const raw=$('#xferIn').value.trim();if(!raw){$('#xfe
   Object.keys(localStorage).forEach(k=>{if(k.startsWith('qd_ch_'))try{localStorage.removeItem(k)}catch(e){}});location.reload()};
 
 // owner-only jump: PIN + level number, so family progress can be restored from the same link
-$('#gotoBtn').onclick=()=>{const pin=prompt('PIN');if(pin===null)return;
-  let h=0;for(const c of pin)h=(h*31+c.charCodeAt(0))>>>0;if(h!==1686386){alert('Wrong PIN');return}
-  const n=parseInt(prompt('Level number'),10);if(!(n>=1&&n<=100000)){return}
-  $('#settings').classList.add('hidden');$('#home').classList.add('hidden');$('#game').classList.remove('hidden');layout();loadLevel(n-1)};
+$('#gotoBtn').onclick=()=>{$('#settings').classList.add('hidden');$('#gotoPin').value='';$('#gotoNum').value='';$('#gotoMsg').textContent='';$('#gotoDlg').classList.remove('hidden')};
+$('#gotoClose').onclick=()=>$('#gotoDlg').classList.add('hidden');
+$('#gotoGo').onclick=()=>{let h=0;for(const c of $('#gotoPin').value.trim())h=(h*31+c.charCodeAt(0))>>>0;
+  if(h!==1686386){$('#gotoMsg').textContent='Wrong PIN';return}
+  const n=parseInt($('#gotoNum').value,10);if(!(n>=1&&n<=100000)){$('#gotoMsg').textContent='Enter a level number';return}
+  $('#gotoDlg').classList.add('hidden');$('#home').classList.add('hidden');$('#game').classList.remove('hidden');layout();loadLevel(n-1)};
 $('#retryBtn').onclick=()=>loadLevel(st.idx);
 $('#prevLvl').onclick=()=>{$('#settings').classList.add('hidden');loadLevel(st.idx-1)};
 $('#nextLvl').onclick=()=>{$('#settings').classList.add('hidden');loadLevel(st.idx+1)};
