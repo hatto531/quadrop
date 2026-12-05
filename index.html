@@ -202,9 +202,10 @@ html.light .logo .seal{filter:brightness(.86) saturate(1.15) drop-shadow(0 1px 0
 .pt{background-color:var(--bg)!important}
 .looksave{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;font-size:13px;color:var(--muted)}.looksave.hidden{display:none}.looksave .btn-line,.looksave .btn-gold{width:auto;height:40px;padding:0 16px;font-size:13px;box-shadow:none}
 .piece.autopick{z-index:14;box-shadow:0 0 0 2px rgba(255,255,255,.85),0 10px 22px rgba(0,0,0,.4)!important;transform:scale(1.04);transition:transform .2s ease,box-shadow .2s ease}
-#hintBtn{position:relative}#hintBtn .hn{position:absolute;right:-3px;top:-3px;min-width:17px;height:17px;border-radius:9px;background:var(--surf);border:1px solid var(--gold2);color:var(--gold);font-size:10px;line-height:15px;text-align:center;font-weight:600}#hintBtn .hn:empty{display:none}#hintBtn.empty{opacity:.45}
+#hintBtn,#undoBtn{position:relative}#undoBtn .hn{position:absolute;right:-3px;top:-3px;min-width:17px;height:17px;border-radius:9px;background:var(--surf);border:1px solid var(--gold2);color:var(--gold);font-size:10px;line-height:15px;text-align:center;font-weight:600}#undoBtn.off{opacity:.4}#hintBtn .hn{position:absolute;right:-3px;top:-3px;min-width:17px;height:17px;border-radius:9px;background:var(--surf);border:1px solid var(--gold2);color:var(--gold);font-size:10px;line-height:15px;text-align:center;font-weight:600}#hintBtn .hn:empty{display:none}#hintBtn.empty{opacity:.45}
 .hintzone{position:absolute;pointer-events:none;z-index:13;border-radius:6px;background:rgba(255,255,255,.10);box-shadow:inset 0 0 0 2px rgba(255,255,255,.55),inset 0 0 24px rgba(255,255,255,.18);animation:hzone 2.4s ease-in-out infinite}
 @keyframes hzone{0%,100%{opacity:.55}50%{opacity:1}}
+#sndBtn{display:none!important}
 </style>
 </head>
 <body>
@@ -253,7 +254,7 @@ html.light .logo .seal{filter:brightness(.86) saturate(1.15) drop-shadow(0 1px 0
         <div class="p" id="hudProg">0 / 12 images</div>
         <div class="t" id="hudTime"></div>
       </div>
-      <div style="display:flex;gap:8px"><button class="icon-btn" id="sndBtn" type="button" aria-label="Sound on" aria-pressed="true"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="on" d="M15.5 8.5a5 5 0 0 1 0 7"/><path class="on" d="M18.5 5.5a9 9 0 0 1 0 13"/><path class="off" d="M16 9l5 6M21 9l-5 6"/></svg></button>
+      <div style="display:flex;gap:8px"><button class="icon-btn" id="undoBtn" type="button" aria-label="Undo"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button><button class="icon-btn" id="sndBtn" type="button" aria-label="Sound on" aria-pressed="true"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path class="on" d="M15.5 8.5a5 5 0 0 1 0 7"/><path class="on" d="M18.5 5.5a9 9 0 0 1 0 13"/><path class="off" d="M16 9l5 6M21 9l-5 6"/></svg></button>
       <button class="icon-btn" id="restartBtn" type="button" aria-label="Restart level">
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
       </button></div>
@@ -650,7 +651,7 @@ function pushRecent(idxSet){if(!idxSet)return;let r=store.get('recent',[]);r=r.c
 const imgCache=new Map();
 function preload(urls,ms){return Promise.race([Promise.all(urls.map(u=>{if(imgCache.has(u))return imgCache.get(u).p;const im=new Image();im.src=u;const pr=(im.decode?im.decode():new Promise(r=>{im.onload=r})).catch(()=>{});imgCache.set(u,{im,p:pr});return pr})),new Promise(r=>setTimeout(r,ms||4000))])}
 function hardLevel(seed,T){for(let k=0;k<40;k++){const L=makeLevel(seed+k*7777,T);if(L)return L}return makeLevel(seed,null)}
-function loadLevel(i){st.hints=HINTS_PER_LEVEL;st.hintKey=null;try{hintBadge()}catch(e){}try{board$.classList.remove('lost')}catch(e){}st.idx=Math.max(0,i);store.set('level',st.idx);
+function loadLevel(i){st.hints=HINTS_PER_LEVEL;st.undos=UNDOS_PER_LEVEL;st.hist=[];try{undoBadge()}catch(e){}st.hintKey=null;try{hintBadge()}catch(e){}try{board$.classList.remove('lost')}catch(e){}st.idx=Math.max(0,i);store.set('level',st.idx);
   const hard=isHard(st.idx),L=hard?hardLevel(PBASE*3+70000+st.idx,isMaster(st.idx)?MASTER:HARD):makeLevel(normalSeed(st.idx-Math.floor((st.idx+1)/10)));
   st.rows=L.rows;st.nimg=L.nimg;$('#game').classList.toggle('hard',hard);$('#game').classList.toggle('master',hard&&isMaster(st.idx));document.documentElement.classList.toggle('hardmode',hard);document.documentElement.classList.toggle('mastermode',hard&&isMaster(st.idx));layout();st.L=L;st.board=L.board.slice();st.stacks=L.stacks.map(s=>s.slice());const bankOrd=pickBank(L.nimg-Math.min(st.mixN>=12?L.nimg:st.mixN,photos.length),L.seed*13+5,hard,st.idx,(st.lastIdx!==st.idx||!st.curBank)?(pushRecent(st.lastIdx!==undefined&&st.lastIdx!==st.idx?st.curBank:null),recentAvoid()):st.avoidSet,hard&&isMaster(st.idx));
   const MIX_N=st.mixN,pool=MIX_N?photos:[],ord=shuffle([...pool.keys()],mulberry32(L.seed*31+7)),nMine=Math.min(MIX_N>=12?L.nimg:MIX_N,pool.length),slots=shuffle([...Array(L.nimg).keys()],mulberry32(L.seed*17+3)).slice(0,nMine);
@@ -771,7 +772,7 @@ function dragFrame(){raf=0;if(!drag||!lastE)return;const dx=lastE.x-drag.x,dy=la
 async function endDrag(e){if(!drag)return;const d=drag;drag=null;const dx=e.clientX-d.x,dy=e.clientY-d.y;
   const dc=Math.round(dx/S),dr=Math.round(dy/H);
   markTarget(null);d.els.forEach(el=>el.classList.remove('drag'));
-  const nb=(dc||dr)?moveGroup(st.board,d.g,dc,dr):null;if(!nb){render(null);return}
+  const nb=(dc||dr)?moveGroup(st.board,d.g,dc,dr):null;if(!nb){render(null);return}snap();
   // keep dragged pieces from sliding back visually: place them at the drop point first
   st.busy=true;st.moves++;st.board=nb;const fresh=new Set();settle(st.board,st.stacks,fresh);render(fresh);sfx('land',Math.max(0,(render.landAt||300)-40));await wait(Math.max(200,render.longest+30));await resolve();if(!$('#toast').classList.contains('hidden'))return;st.busy=false;if(TUT.on)tutPlan();autoUpdate()}
 board$.addEventListener('pointerup',endDrag);board$.addEventListener('pointercancel',endDrag);
@@ -865,7 +866,7 @@ async function autoAssemble(img,col){st.busy=true;const R=st.rows||4;
     sfx('land',Math.max(0,render.landAt-40));await wait(Math.max(620,render.longest+280))}
   await wait(250);await resolve()}
 // solve every remaining image, using the solver's winning order; cards still in the piles are dropped in when needed
-async function autoFinishAll(){const L0=st.L;autoPickOff();AUTO.running=true;$('#autoBar').classList.add('hidden');st.busy=true;clearHint&&clearHint();
+async function autoFinishAll(){const L0=st.L;st.hist=[];try{undoBadge()}catch(e){}autoPickOff();AUTO.running=true;$('#autoBar').classList.add('hidden');st.busy=true;clearHint&&clearHint();
   for(let guard=0;guard<60&&st.L===L0&&st.done<st.nimg;guard++){
     const cn=Array(st.nimg).fill(0);st.board.forEach(p=>p&&cn[p.img]++);const PS=st.stacks.map(x=>x.map(p=>p.img)),E=st.board.filter(p=>!p).length;
     let mv=nextWin(cn,PS,E,400000);
@@ -890,9 +891,9 @@ function dropNeeded(){if(!st.L||!st.stacks)return false;const total=st.stacks.re
 function dropUpdate(){const show=dropNeeded()&&!TUT.on&&!AUTO.running;$('#dropBar').classList.toggle('hidden',!show);
   if(show){$('#autoBar').classList.remove('hidden');$('#autoBtn').classList.add('hidden')}
   document.querySelectorAll('.stack').forEach(d=>d.classList.toggle('movable',show&&st.stacks[+d.dataset.c].length>0))}
-async function dropInto(from,col){const card=st.stacks[from].shift();st.board[col]=card;const fresh=new Set([card.id]);gravity(st.board);refill(st.board,st.stacks,fresh);
+async function dropInto(from,col){snap();const card=st.stacks[from].shift();st.board[col]=card;const fresh=new Set([card.id]);gravity(st.board);refill(st.board,st.stacks,fresh);
   st.busy=true;render(fresh);sfx('card',Math.max(0,render.landAt-40));await wait(Math.max(300,render.longest+40));await resolve();if($('#toast').classList.contains('hidden'))st.busy=false;autoUpdate()}
-$('#dropAuto').onclick=async()=>{if(st.busy)return;st.busy=true;const fresh=new Set();
+$('#dropAuto').onclick=async()=>{if(st.busy)return;snap();st.busy=true;const fresh=new Set();
   for(let guard=0;guard<64;guard++){const space=colsWithSpace(),piles=[0,1,2,3].filter(c=>st.stacks[c].length);if(!space.length||!piles.length)break;
     const from=piles[Math.floor(Math.random()*piles.length)],col=space[Math.floor(Math.random()*space.length)];const card=st.stacks[from].shift();st.board[col]=card;fresh.add(card.id);gravity(st.board);refill(st.board,st.stacks,fresh)}
   render(fresh);await wait(Math.max(300,render.longest+40));await resolve();if($('#toast').classList.contains('hidden'))st.busy=false;autoUpdate()};
@@ -927,6 +928,15 @@ $('#gotoGo').onclick=()=>{let h=0;for(const c of $('#gotoPin').value.trim())h=(h
   const n=parseInt($('#gotoNum').value,10);if(!(n>=1&&n<=100000)){$('#gotoMsg').textContent='Enter a level number';return}
   $('#gotoDlg').classList.add('hidden');$('#home').classList.add('hidden');$('#game').classList.remove('hidden');layout();loadLevel(n-1)};
 
+// ---------- undo: up to 3 steps back per level ----------
+const UNDOS_PER_LEVEL=3;
+function snap(){st.hist=st.hist||[];st.hist.push({board:st.board.slice(),stacks:st.stacks.map(x=>x.slice()),done:st.done,combo:st.combo,prevHit:st.prevHit});if(st.hist.length>UNDOS_PER_LEVEL)st.hist.shift();undoBadge()}
+function undoBadge(){const b=$('#undoBtn');let n=b.querySelector('.hn');if(!n){n=document.createElement('span');n.className='hn';b.appendChild(n)}n.textContent=st.undos>0?st.undos:'0';b.classList.toggle('off',!(st.undos>0&&st.hist&&st.hist.length))}
+async function undo(){if(st.busy||!(st.undos>0)||!st.hist||!st.hist.length){if(!(st.undos>0))hintMsg('No undo left for this level');return}
+  const h=st.hist.pop();st.undos--;$('#lose').classList.add('hidden');fx$.innerHTML='';board$.classList.remove('lost');try{clearHint()}catch(e){}
+  st.board=h.board;st.stacks=h.stacks;st.done=h.done;st.combo=h.combo;st.prevHit=h.prevHit;st.busy=true;sfx('pick');render(null);hud();undoBadge();
+  await wait(Math.max(300,render.longest+40));st.busy=false;autoUpdate()}
+$('#undoBtn').onclick=()=>undo();
 // ---------- settings look: preview first, keep only when saved ----------
 const LOOK={saved:null};
 function lookNow(){return {theme:store.get('theme','navy'),pattern:store.get('pattern','stars')}}
