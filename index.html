@@ -937,7 +937,9 @@ function undoBadge(){const b=$('#undoBtn');let n=b.querySelector('.hn');if(!n){n
 async function undo(){if(st.busy||!(st.undos>0)||!st.hist||!st.hist.length){if(!(st.undos>0))hintMsg('No undo left for this level');return}
   const h=st.hist.pop();st.undos--;$('#lose').classList.add('hidden');fx$.innerHTML='';board$.classList.remove('lost');try{clearHint()}catch(e){}
   st.board=h.board;st.stacks=h.stacks;st.done=h.done;st.combo=h.combo;st.prevHit=h.prevHit;st.busy=true;sfx('pick');render(null);hud();undoBadge();
-  await wait(Math.max(300,render.longest+40));st.busy=false;autoUpdate()}
+  await wait(Math.max(300,render.longest+40));st.busy=false;autoUpdate();
+  const cnt=Array(st.nimg).fill(0);st.board.forEach(p=>p&&cnt[p.img]++);const canDraw=st.board.some(p=>!p)&&st.stacks.some(x=>x.length);
+  if(!cnt.includes(4)&&!canDraw){board$.classList.add('lost');showLose()}}
 $('#undoBtn').onclick=()=>undo();
 // from the "no moves" card: step back as many moves as are left (up to 3) in one go
 async function undoMany(){const n=Math.min(st.undos||0,(st.hist||[]).length);if(!n)return;
