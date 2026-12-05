@@ -200,6 +200,7 @@ html.light .logo .seal{filter:brightness(.86) saturate(1.15) drop-shadow(0 1px 0
 #onboard{overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
 .card{max-height:calc(100dvh - 32px);overflow-y:auto}
 .pt{background-color:var(--bg)!important}
+.looksave{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;font-size:13px;color:var(--muted)}.looksave.hidden{display:none}.looksave .btn-line,.looksave .btn-gold{width:auto;height:40px;padding:0 16px;font-size:13px;box-shadow:none}
 </style>
 </head>
 <body>
@@ -280,6 +281,7 @@ html.light .logo .seal{filter:brightness(.86) saturate(1.15) drop-shadow(0 1px 0
       <div class="themes" id="themes"></div>
       <div class="lbl">Pattern</div>
       <div class="pats" id="pats"></div>
+      <div class="looksave hidden" id="lookSave"><span>Previewing your new look</span><button type="button" class="btn-line" id="lookUndo">UNDO</button><button type="button" class="btn-gold" id="lookOk">SAVE</button></div>
       <div class="lbl">My photos in each level</div>
       <div class="seg" id="mixSeg" role="group" aria-label="My photos in each level"><button type="button" data-n="0">None</button><button type="button" data-n="3">3</button><button type="button" data-n="6">6</button><button type="button" data-n="12">All 12</button></div>
       <div class="lbl" id="photoLbl">Your photos: none yet</div>
@@ -916,6 +918,18 @@ $('#gotoGo').onclick=()=>{let h=0;for(const c of $('#gotoPin').value.trim())h=(h
   const n=parseInt($('#gotoNum').value,10);if(!(n>=1&&n<=100000)){$('#gotoMsg').textContent='Enter a level number';return}
   $('#gotoDlg').classList.add('hidden');$('#home').classList.add('hidden');$('#game').classList.remove('hidden');layout();loadLevel(n-1)};
 
+// ---------- settings look: preview first, keep only when saved ----------
+const LOOK={saved:null};
+function lookNow(){return {theme:store.get('theme','navy'),pattern:store.get('pattern','stars')}}
+function lookDirty(){const n=lookNow();return LOOK.saved&&(n.theme!==LOOK.saved.theme||n.pattern!==LOOK.saved.pattern)}
+function lookBar(){$('#lookSave').classList.toggle('hidden',!lookDirty())}
+function lookRevert(){if(!LOOK.saved)return;if(lookDirty()){applyTheme(LOOK.saved.theme);applyPattern(LOOK.saved.pattern)}lookBar()}
+new MutationObserver(()=>{const open=!$('#settings').classList.contains('hidden');
+  if(open&&!LOOK.saved){LOOK.saved=lookNow();lookBar()}
+  else if(!open&&LOOK.saved){lookRevert();LOOK.saved=null}}).observe($('#settings'),{attributes:true,attributeFilter:['class']});
+['#themes','#pats'].forEach(q=>$(q).addEventListener('click',()=>setTimeout(lookBar,0)));
+$('#lookOk').onclick=()=>{LOOK.saved=lookNow();lookBar();toast('SAVED');setTimeout(hideToast,900)};
+$('#lookUndo').onclick=()=>lookRevert();
 // ---------- hints ----------
 function clearHint(){board$.classList.remove('hinting');document.querySelectorAll('.piece.hint,#stacks>.hint').forEach(e=>e.classList.remove('hint'));document.querySelectorAll('.hintcol').forEach(e=>e.remove());const m=document.getElementById('hintMsg');if(m)m.remove()}
 function hintMsg(t){clearTimeout(hintMsg.t);let m=document.getElementById('hintMsg');if(!m){m=document.createElement('div');m.id='hintMsg';document.body.appendChild(m)}m.textContent=t;hintMsg.t=setTimeout(()=>{const x=document.getElementById('hintMsg');if(x)x.remove()},4500)}
