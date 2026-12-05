@@ -605,7 +605,7 @@ function sceneURL(scene,variant){const k=scene+':'+variant;if(artCache.has(k))re
 
 // ---------- storage ----------
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-const APPV='1796501229';
+const APPV='1796501816';
 // always run the newest version: if the server has a newer copy than the one cached on this phone, reload once
 (()=>{if(location.protocol==='file:')return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&sessionStorage.getItem('qd_rl')!==m[1]){sessionStorage.setItem('qd_rl',m[1]);location.reload()}}).catch(()=>{})})();
 const store={get(k,d){try{const v=localStorage.getItem('qd_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('qd_'+k,JSON.stringify(v))}catch(e){}}};
@@ -881,11 +881,11 @@ async function autoAssemble(img,col){st.busy=true;const R=st.rows||4;
   // one quarter at a time, at a person's pace: bottom row first, then the top row resting on it (like gravity in the real game)
   for(let step=0;step<8;step++){const order=[2,3,0,1];let did=false;
     for(const q of order){const t=cells[q],cur=st.board.findIndex(p=>p&&p.img===img&&p.q===q);if(cur<0||cur===t)continue;
-      const e=els.get(st.board[cur].id);if(e){e.classList.add('autopick');await wait(140)}
+      const e=els.get(st.board[cur].id);if(e){e.classList.add('autopick');await wait(60)}
       const nb=st.board.slice();[nb[t],nb[cur]]=[nb[cur],nb[t]];gravity(nb);st.board=nb;sfx('pick');if(e)e.classList.remove('autopick');render(null);
-      sfx('land',Math.max(0,render.landAt-40));await wait(Math.max(360,render.longest+80));did=true;break}
+      sfx('land',Math.max(0,render.landAt-40));await wait(Math.max(300,Math.round(render.longest*.85)));did=true;break}
     if(!did)break}
-  await wait(120);await resolve()}
+  await resolve()}
 // solve every remaining image, using the solver's winning order; cards still in the piles are dropped in when needed
 async function autoFinishAll(){const L0=st.L;st.hist=[];try{undoBadge()}catch(e){}autoPickOff();AUTO.running=true;$('#autoBar').classList.add('hidden');st.busy=true;clearHint&&clearHint();
   for(let guard=0;guard<60&&st.L===L0&&st.done<st.nimg;guard++){
@@ -901,7 +901,7 @@ async function autoFinishAll(){const L0=st.L;st.hist=[];try{undoBadge()}catch(e)
       await autoAssemble(img,col==null?mv.col:col)}
     else{const space=colsWithSpace();if(!space.length)break;const card=st.stacks[mv.col].shift();st.board[space[0]]=card;const fresh=new Set([card.id]);gravity(st.board);refill(st.board,st.stacks,fresh);render(fresh);sfx('card',Math.max(0,render.landAt-40));await wait(Math.max(500,render.longest+160));await resolve()}
     if(!$('#toast').classList.contains('hidden'))break;
-    await wait(280)}
+    await wait(40)}
   AUTO.running=false;if(st.L===L0&&$('#toast').classList.contains('hidden'))st.busy=false;autoUpdate()}
 $('#autoBtn').onclick=()=>{if(st.busy)return;autoFinishAll()};
 $('#autoRand').onclick=()=>{if(!st.busy)autoFinishAll()};
