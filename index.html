@@ -594,7 +594,7 @@ function sceneURL(scene,variant){const k=scene+':'+variant;if(artCache.has(k))re
 
 // ---------- storage ----------
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-const APPV='1796499185';
+const APPV='1796499302';
 // always run the newest version: if the server has a newer copy than the one cached on this phone, reload once
 (()=>{if(location.protocol==='file:')return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&sessionStorage.getItem('qd_rl')!==m[1]){sessionStorage.setItem('qd_rl',m[1]);location.reload()}}).catch(()=>{})})();
 const store={get(k,d){try{const v=localStorage.getItem('qd_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('qd_'+k,JSON.stringify(v))}catch(e){}}};
@@ -1042,7 +1042,7 @@ const th$=$('#themes');THEMES.forEach(t=>{const b=document.createElement('button
   b.style.background=`radial-gradient(circle at 32% 28%,rgba(255,255,255,.28),rgba(255,255,255,0) 55%),${SWATCH[t.id]}`;b.onclick=()=>applyTheme(t.id);th$.appendChild(b)});
 {const t0=$('#themes0');[...th$.children].forEach(b=>{const c=b.cloneNode(true);c.onclick=()=>{applyTheme(c.dataset.id);paintAvatars&&0};t0.appendChild(c)})}
 const DARKPREF=!(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches);
-if(store.get('theme',null)===null){store.set('theme',DARKPREF?'navy':'ivory');store.set('pattern',DARKPREF?'stars':'damask')}
+if(store.get('theme',null)===null){store.set('theme',DARKPREF?'onyx':'parchment');store.set('pattern',DARKPREF?'stars':'damask')}
 applyTheme(store.get('theme','navy'));
 
 
