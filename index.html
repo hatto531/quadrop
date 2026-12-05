@@ -201,6 +201,7 @@ html.light .logo .seal{filter:brightness(.86) saturate(1.15) drop-shadow(0 1px 0
 .card{max-height:calc(100dvh - 32px);overflow-y:auto}
 .pt{background-color:var(--bg)!important}
 .looksave{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;font-size:13px;color:var(--muted)}.looksave.hidden{display:none}.looksave .btn-line,.looksave .btn-gold{width:auto;height:40px;padding:0 16px;font-size:13px;box-shadow:none}
+.piece.autopick{z-index:14;box-shadow:0 0 0 2px rgba(255,255,255,.85),0 10px 22px rgba(0,0,0,.4)!important;transform:scale(1.04);transition:transform .2s ease,box-shadow .2s ease}
 </style>
 </head>
 <body>
@@ -848,13 +849,15 @@ function autoPickOn(){AUTO.picking=true;$('#autoBtn').classList.add('hidden');$(
   const can=new Set(completable());st.board.forEach(p=>{if(p&&els.get(p.id))els.get(p.id).classList.toggle('can',can.has(p.img))})}
 function autoPickOff(){AUTO.picking=false;$('#autoBtn').classList.remove('hidden');$('#autoPick').classList.add('hidden');$('#game').classList.remove('picking');document.querySelectorAll('.piece.can').forEach(e=>e.classList.remove('can'))}
 // place one image's four quarters as a 2x2 block on the BOTTOM rows of the given columns, all pieces gliding together
-async function autoAssemble(img,col){st.busy=true;const R=st.rows||4,nb=st.board.slice();
-  if(col==null){let best=null;for(let c=0;c<3;c++){let ok=0;tutCells(R-2,c).forEach((t,q)=>{const p=nb[t];if(p&&p.img===img&&p.q===q)ok++});if(!best||ok>best.ok)best={c,ok}}col=best.c}
-  const cells=tutCells(R-2,col);let moved=false;
-  for(let q=0;q<4;q++){const t=cells[q],cur=nb.findIndex(p=>p&&p.img===img&&p.q===q);if(cur<0||cur===t)continue;[nb[t],nb[cur]]=[nb[cur],nb[t]];moved=true}
-  gravity(nb);st.board=nb;
-  if(moved){sfx('pick');render(null);sfx('land',Math.max(0,render.landAt-40));await wait(Math.max(700,render.longest+260))}
-  await resolve()}
+async function autoAssemble(img,col){st.busy=true;const R=st.rows||4;
+  if(col==null){let best=null;for(let c=0;c<3;c++){let ok=0;tutCells(R-2,c).forEach((t,q)=>{const p=st.board[t];if(p&&p.img===img&&p.q===q)ok++});if(!best||ok>best.ok)best={c,ok}}col=best.c}
+  const cells=tutCells(R-2,col);
+  // one quarter at a time, at a person's pace
+  for(let q=0;q<4;q++){const t=cells[q],cur=st.board.findIndex(p=>p&&p.img===img&&p.q===q);if(cur<0||cur===t)continue;
+    const e=els.get(st.board[cur].id);if(e){e.classList.add('autopick');await wait(260)}
+    const nb=st.board.slice();[nb[t],nb[cur]]=[nb[cur],nb[t]];st.board=nb;sfx('pick');render(null);if(e)e.classList.remove('autopick');
+    sfx('land',Math.max(0,render.landAt-40));await wait(Math.max(620,render.longest+280))}
+  await wait(250);await resolve()}
 // solve every remaining image, using the solver's winning order; cards still in the piles are dropped in when needed
 async function autoFinishAll(){const L0=st.L;autoPickOff();AUTO.running=true;$('#autoBar').classList.add('hidden');st.busy=true;clearHint&&clearHint();
   for(let guard=0;guard<60&&st.L===L0&&st.done<st.nimg;guard++){
@@ -865,7 +868,7 @@ async function autoFinishAll(){const L0=st.L;autoPickOff();AUTO.running=true;$('
     if(mv.type==='build'){await autoAssemble(mv.img,mv.col)}
     else{const space=colsWithSpace();if(!space.length)break;const card=st.stacks[mv.col].shift();st.board[space[0]]=card;const fresh=new Set([card.id]);gravity(st.board);refill(st.board,st.stacks,fresh);render(fresh);sfx('card',Math.max(0,render.landAt-40));await wait(Math.max(500,render.longest+160));await resolve()}
     if(!$('#toast').classList.contains('hidden'))break;
-    await wait(220)}
+    await wait(650)}
   AUTO.running=false;if(st.L===L0&&$('#toast').classList.contains('hidden'))st.busy=false;autoUpdate()}
 $('#autoBtn').onclick=()=>{if(st.busy)return;autoFinishAll()};
 $('#autoRand').onclick=()=>{if(!st.busy)autoFinishAll()};
