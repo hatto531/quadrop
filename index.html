@@ -72,6 +72,12 @@ html.mastermode,html.mastermode body{background-image:radial-gradient(70% 45% at
 @keyframes snapfade{0%{opacity:0}45%{opacity:1}100%{opacity:0}}
 .slot.target{border:1.5px dashed rgba(255,255,255,.6);background:rgba(255,255,255,.08)}
 .piece.done{z-index:15}
+.piece.hint{z-index:12;animation:hintp 1.6s ease-in-out infinite}
+#board.hinting .piece:not(.hint){filter:brightness(.4) saturate(.6);transition:filter .3s}
+@keyframes hintp{0%,100%{box-shadow:0 0 0 3px rgba(255,255,255,.95),0 0 22px rgba(255,255,255,.6)}50%{box-shadow:0 0 0 3px rgba(255,255,255,.45),0 0 6px rgba(255,255,255,.15)}}
+.hintcol{position:absolute;top:0;bottom:0;border:2px dashed rgba(255,255,255,.85);border-radius:4px;background:transparent;pointer-events:none;z-index:13}
+#stacks>.hint{box-shadow:0 0 0 2px rgba(255,255,255,.85),0 0 16px rgba(255,255,255,.45)}
+#hintMsg{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 6px);font-size:13px!important;padding:8px 14px!important;transform:translateX(-50%);max-width:92vw;padding:10px 16px;border-radius:14px;background:rgba(10,16,32,.92);border:1px solid rgba(255,255,255,.18);color:#fff;font-size:14px;text-align:center;z-index:60;pointer-events:none}
 .sheenbox{position:absolute;overflow:hidden;border-radius:3px;pointer-events:none;z-index:31}
 .sheenbox::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,0) 35%,rgba(255,255,255,.32) 50%,rgba(255,255,255,0) 65%);background-size:260% 100%;background-position:120% 0;animation:sheen .7s ease-in-out both}
 @keyframes sheen{0%{background-position:120% 0;opacity:1}80%{opacity:1}100%{background-position:-60% 0;opacity:0}}
@@ -209,9 +215,9 @@ html.light .overlay{background:rgba(40,30,20,.35)}
 
   <section id="game" class="screen hidden">
     <header>
-      <button class="icon-btn" id="setBtn" type="button" aria-label="Settings">
+      <div style="display:flex;gap:8px"><button class="icon-btn" id="setBtn" type="button" aria-label="Settings">
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.6 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-      </button>
+      </button><button class="icon-btn" id="hintBtn" type="button" aria-label="Hint"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg></button></div>
       <div class="hud">
         <div class="l" id="hudLvl">LEVEL 1</div>
         <div class="p" id="hudProg">0 / 12 images</div>
@@ -269,7 +275,7 @@ html.light .overlay{background:rgba(40,30,20,.35)}
       <p>None of the images on the board can be completed with the cards you have.</p>
       <button class="btn-gold" id="shufBtn" type="button">SHUFFLE CARDS</button>
       <p class="shuf-note" id="shufNote"></p>
-      <button class="btn-line" id="retryBtn" type="button" style="width:100%">RESTART LEVEL</button>
+      <button class="btn-line" id="guideBtn" type="button" style="width:100%">RESTART WITH HINTS</button><button class="btn-line" id="retryBtn" type="button" style="width:100%">RESTART LEVEL</button>
     </div>
   </div>
 
@@ -424,6 +430,27 @@ function buildLevelOrder(n,startSeed){
   while(out.length<n&&seed<startSeed+n*40){const L=makeLevel(seed);const w=L?analyze(L):0;if(w>0)out.push({seed,w});seed++}
   out.sort((a,b)=>b.w-a.w);return out;
 }
+// Next winning move from a position: cn = quarters of each image on the board,
+// S = image ids left in each pile (top first), E = empty cells. Returns null when no win is possible.
+function nextWin(cn,S,E,limit){const memo=new Map();let nodes=0;
+  function win(cn,pt,E){if(++nodes>limit)throw 0;
+    if(pt.every((p,c)=>p>=S[c].length)&&cn.every(x=>x===0))return true;
+    const key=cn.join(',')+'|'+pt.join(',')+'|'+E;if(memo.has(key))return memo.get(key);
+    let ok=false;
+    for(let i=0;i<cn.length&&!ok;i++){if(cn[i]!==4)continue;
+      for(let c=0;c<3&&!ok;c++){const c2=cn.slice(),p2=pt.slice();let e=E+4;c2[i]=0;
+        for(const col of[c,c+1])for(let k=0;k<2&&p2[col]<S[col].length;k++){c2[S[col][p2[col]]]++;p2[col]++;e--}
+        if(win(c2,p2,e)){ok=true;win.first=win.first||{img:i,col:c}}}}
+    if(!ok&&E>0)for(let c=0;c<4&&!ok;c++){if(pt[c]>=S[c].length)continue;
+      const c2=cn.slice(),p2=pt.slice();c2[S[c][p2[c]]]++;p2[c]++;if(win(c2,p2,E-1))ok=true}
+    memo.set(key,ok);return ok}
+  try{
+    for(let i=0;i<cn.length;i++){if(cn[i]!==4)continue;
+      for(let c=0;c<3;c++){const c2=cn.slice(),p2=[0,0,0,0];let e=E+4;c2[i]=0;
+        for(const col of[c,c+1])for(let k=0;k<2&&p2[col]<S[col].length;k++){c2[S[col][p2[col]]]++;p2[col]++;e--}
+        if(win(c2,p2,e))return{type:'build',img:i,col:c}}}
+    if(E>0)for(let c=0;c<4;c++){if(!S[c].length)continue;const c2=cn.slice(),p2=[0,0,0,0];c2[S[c][0]]++;p2[c]=1;if(win(c2,p2,E-1))return{type:'drop',col:c}}
+    return null}catch(e){return{type:'unknown'}}}
 // ---------- END CORE ----------
 if(typeof module!=='undefined'){module.exports={makeLevel,analyze,buildLevelOrder,moveGroup,settle,groups};}
 </script>
@@ -664,10 +691,11 @@ async function resolve(){let hit=0;
       g.forEach(i=>st.board[i]=null);st.done++;hud();}
     const fresh=new Set();settle(st.board,st.stacks,fresh);render(fresh);await wait(Math.max(260,render.longest+40));}
   st.prevHit=hit>0;if(!hit)st.combo=0;
-  if(st.done===st.nimg){st.busy=true;sfx('level');toast((isMaster(st.idx)?'MASTER LEVEL ':isHard(st.idx)?'HARD LEVEL ':'LEVEL ')+(st.idx+1)+' COMPLETE');await wait(1400);$('#toast').classList.add('out');await wait(350);hideToast();$('#toast').classList.remove('out');loadLevel(st.idx+1);return}
+  if(st.done===st.nimg){st.busy=true;st.guide=false;clearHint();sfx('level');toast((isMaster(st.idx)?'MASTER LEVEL ':isHard(st.idx)?'HARD LEVEL ':'LEVEL ')+(st.idx+1)+' COMPLETE');await wait(1400);$('#toast').classList.add('out');await wait(350);hideToast();$('#toast').classList.remove('out');loadLevel(st.idx+1);return}
   const cnt=Array(st.nimg).fill(0);st.board.forEach(p=>p&&cnt[p.img]++);
   const empties=st.board.filter(p=>!p).length,canDraw=empties>0&&st.stacks.some(s=>s.length);
-  if(!cnt.includes(4)&&!canDraw){await wait(300);showLose()}}
+  if(!cnt.includes(4)&&!canDraw){await wait(300);showLose();return}
+  if(st.guide)setTimeout(()=>{if(!st.busy)showHint()},250)}
 function toast(t){$('#toastTxt').textContent=t;$('#toast').classList.remove('hidden')}
 function hideToast(){$('#toast').classList.add('hidden')}
 
@@ -746,7 +774,7 @@ setSfx(SFX.on);swS.onclick=()=>setSfx(!SFX.on);snd.onclick=()=>setSfx(!SFX.on);
 const sw=$('#swTimer');sw.setAttribute('aria-pressed',st.showTimer);sw.onclick=()=>{st.showTimer=!st.showTimer;store.set('timer',st.showTimer);sw.setAttribute('aria-pressed',st.showTimer);tick()};
 $('#tutBtn').onclick=()=>{$('#settings').classList.add('hidden');startTut()};
 $('#homeBtn').onclick=()=>{document.documentElement.classList.remove('hardmode','mastermode');$('#settings').classList.add('hidden');$('#game').classList.add('hidden');$('#home').classList.remove('hidden');hud()};
-$('#restartBtn').onclick=()=>{if(!st.busy)loadLevel(st.idx)};
+$('#restartBtn').onclick=()=>{if(!st.busy){st.guide=false;clearHint();loadLevel(st.idx)}};
 
 // ---------- shuffle helper (shown when no moves are left) ----------
 // 3 free shuffles; one comes back every 5 minutes; when none are left, a rewarded ad gives one
@@ -835,7 +863,24 @@ $('#gotoGo').onclick=()=>{let h=0;for(const c of $('#gotoPin').value.trim())h=(h
   if(h!==1686386){$('#gotoMsg').textContent='Wrong PIN';return}
   const n=parseInt($('#gotoNum').value,10);if(!(n>=1&&n<=100000)){$('#gotoMsg').textContent='Enter a level number';return}
   $('#gotoDlg').classList.add('hidden');$('#home').classList.add('hidden');$('#game').classList.remove('hidden');layout();loadLevel(n-1)};
-$('#retryBtn').onclick=()=>loadLevel(st.idx);
+
+// ---------- hints ----------
+function clearHint(){board$.classList.remove('hinting');document.querySelectorAll('.piece.hint,#stacks>.hint').forEach(e=>e.classList.remove('hint'));document.querySelectorAll('.hintcol').forEach(e=>e.remove());const m=document.getElementById('hintMsg');if(m)m.remove()}
+function hintMsg(t){clearTimeout(hintMsg.t);let m=document.getElementById('hintMsg');if(!m){m=document.createElement('div');m.id='hintMsg';document.body.appendChild(m)}m.textContent=t;hintMsg.t=setTimeout(()=>{const x=document.getElementById('hintMsg');if(x)x.remove()},4500)}
+function showHint(){clearHint();if(!st.board)return;
+  const cn=Array(st.nimg).fill(0);st.board.forEach(p=>p&&cn[p.img]++);
+  const PS=st.stacks.map(s=>s.map(p=>p.img)),E=st.board.filter(p=>!p).length;
+  const mv=nextWin(cn,PS,E,400000);
+  if(!mv){hintMsg('This board can\'t be won anymore — restart the level for a fresh try');return}
+  if(mv.type==='unknown'){hintMsg('Too many choices to check — try completing a picture first');return}
+  if(mv.type==='drop'){const d=stacks$.children[mv.col];if(d)d.classList.add('hint');hintMsg('Drop a card from this pile into the empty space');return}
+  board$.classList.add('hinting');st.board.forEach(p=>{if(p&&p.img===mv.img){const e=els.get(p.id);if(e)e.classList.add('hint')}});
+  const box=document.createElement('div');box.className='hintcol';box.style.left=(mv.col*S)+'px';box.style.width=(2*S)+'px';board$.appendChild(box);
+  hintMsg('Complete the glowing picture inside the marked columns')}
+$('#hintBtn').onclick=()=>{if(!st.busy)showHint()};
+$('#guideBtn').onclick=()=>{$('#lose').classList.add('hidden');st.guide=true;loadLevel(st.idx);const L=st.L;const w=()=>{if(st.L!==L)return;if(st.busy)return setTimeout(w,200);showHint()};setTimeout(w,400)};
+board$.addEventListener('pointerdown',()=>{if(document.querySelector('.piece.hint,.hintcol'))clearHint()},true);
+$('#retryBtn').onclick=()=>{st.guide=false;loadLevel(st.idx)};
 $('#prevLvl').onclick=()=>{$('#settings').classList.add('hidden');loadLevel(st.idx-1)};
 $('#nextLvl').onclick=()=>{$('#settings').classList.add('hidden');loadLevel(st.idx+1)};
 
