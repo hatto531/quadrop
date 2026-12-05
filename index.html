@@ -201,8 +201,8 @@ html.light .logo .seal{filter:brightness(.86) saturate(1.15) drop-shadow(0 1px 0
 .opt{opacity:.7;font-size:12px}
 .ob-themes{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;justify-items:center}.ob-themes .th{width:32px;height:32px}
 .av{box-shadow:0 3px 10px rgba(0,0,0,.25);transition:box-shadow .3s,transform .25s}.av[aria-pressed="true"]{transform:scale(1.06)}
-#playBtn{background:var(--bg);color:var(--gold);border:1.5px solid var(--gold);box-shadow:inset 0 0 0 1px rgba(230,194,122,.18),0 0 0 4px rgba(230,194,122,.06);text-shadow:none}
-#playBtn:active{background:rgba(230,194,122,.1)}
+#playBtn,#obGo{background:var(--bg);color:var(--gold);border:1.5px solid var(--gold);box-shadow:inset 0 0 0 1px rgba(230,194,122,.18),0 0 0 4px rgba(230,194,122,.06);text-shadow:none}
+#playBtn:active,#obGo:active{background:rgba(230,194,122,.1)}
 #settings .sheet>*{flex-shrink:0}#settings .sheet{max-height:calc(100dvh - 24px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
 #onboard{overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y}
 .card{max-height:calc(100dvh - 32px);overflow-y:auto}
@@ -594,7 +594,7 @@ function sceneURL(scene,variant){const k=scene+':'+variant;if(artCache.has(k))re
 
 // ---------- storage ----------
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-const APPV='1796499302';
+const APPV='1796499388';
 // always run the newest version: if the server has a newer copy than the one cached on this phone, reload once
 (()=>{if(location.protocol==='file:')return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&sessionStorage.getItem('qd_rl')!==m[1]){sessionStorage.setItem('qd_rl',m[1]);location.reload()}}).catch(()=>{})})();
 const store={get(k,d){try{const v=localStorage.getItem('qd_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('qd_'+k,JSON.stringify(v))}catch(e){}}};
