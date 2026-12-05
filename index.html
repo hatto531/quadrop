@@ -80,6 +80,10 @@ html.mastermode,html.mastermode body{background-image:radial-gradient(70% 45% at
 #hintMsg{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 6px);font-size:13px!important;padding:8px 14px!important;transform:translateX(-50%);max-width:92vw;padding:10px 16px;border-radius:14px;background:rgba(10,16,32,.92);border:1px solid rgba(255,255,255,.18);color:#fff;font-size:14px;text-align:center;z-index:60;pointer-events:none}
 .sheenbox{position:absolute;overflow:hidden;border-radius:3px;pointer-events:none;z-index:31}
 .sheenbox::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,0) 35%,rgba(255,255,255,.32) 50%,rgba(255,255,255,0) 65%);background-size:260% 100%;background-position:120% 0;animation:sheen .7s ease-in-out both}
+#fx .losebox{position:absolute;inset:0;overflow:hidden;border-radius:4px;pointer-events:none;z-index:31}
+#fx .losebox::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,0) 38%,rgba(255,255,255,.28) 50%,rgba(255,255,255,0) 62%);background-size:260% 100%;background-position:120% 0;animation:sheen 1.1s ease-in-out both}
+#fx .losedim{position:absolute;inset:0;border-radius:4px;background:rgba(6,10,22,.38);pointer-events:none;z-index:30;animation:losedim .6s ease-out .9s both}
+@keyframes losedim{from{opacity:0}to{opacity:1}}
 @keyframes sheen{0%{background-position:120% 0;opacity:1}80%{opacity:1}100%{background-position:-60% 0;opacity:0}}
 .piece.gone{opacity:0;transition:opacity .4s ease-in-out}
 .piece.newcard{animation:cardflip .44s cubic-bezier(.4,0,.2,1) var(--fd,0ms) both}
@@ -636,7 +640,7 @@ function render(fresh){
   const gs=groups(b),size=new Map();gs.forEach(g=>g.forEach(i=>size.set(b[i].id,g.length)));
   const anim=[],snapList=[],moveEnd=new Map();
   for(let i=0;i<b.length;i++){const p=b[i];if(!p)continue;live.add(p.id);const r=i>>2,c=i&3;const e=pieceEl(p);
-    const jr=c<3&&joinH(p,b[i+1]),jl=c>0&&joinH(b[i-1],p),jb=r<3&&joinV(p,b[i+4]),jt=r>0&&joinV(b[i-4],p),rad=3,linked=jr||jl||jb||jt;
+    const jr=c<3&&joinH(p,b[i+1]),jl=c>0&&joinH(b[i-1],p),jb=r<b.length/4-1&&joinV(p,b[i+4]),jt=r>0&&joinV(b[i-4],p),rad=3,linked=jr||jl||jb||jt;
     e.getAnimations().forEach(a=>{if(a.animationName===undefined||!a.animationName)a.cancel()});e.style.transition='none';e.style.transform='';e.classList.remove('newcard');
     e.style.width=(S+(jr?1:0))+'px';e.style.height=(H+(jb?1:0))+'px';// 1px overlap hides the hairline seam inside joined pieces
     e.style.borderRadius=`${jl||jt?0:rad}px ${jr||jt?0:rad}px ${jr||jb?0:rad}px ${jl||jb?0:rad}px`;
@@ -694,7 +698,7 @@ async function resolve(){let hit=0;
   if(st.done===st.nimg){st.busy=true;st.guide=false;clearHint();sfx('level');toast((isMaster(st.idx)?'MASTER LEVEL ':isHard(st.idx)?'HARD LEVEL ':'LEVEL ')+(st.idx+1)+' COMPLETE');await wait(1400);$('#toast').classList.add('out');await wait(350);hideToast();$('#toast').classList.remove('out');loadLevel(st.idx+1);return}
   const cnt=Array(st.nimg).fill(0);st.board.forEach(p=>p&&cnt[p.img]++);
   const empties=st.board.filter(p=>!p).length,canDraw=empties>0&&st.stacks.some(s=>s.length);
-  if(!cnt.includes(4)&&!canDraw){await wait(300);showLose();return}
+  if(!cnt.includes(4)&&!canDraw){await wait(250);await loseFlash();showLose();return}
   if(st.guide)setTimeout(()=>{if(!st.busy)showHint()},250)}
 function toast(t){$('#toastTxt').textContent=t;$('#toast').classList.remove('hidden')}
 function hideToast(){$('#toast').classList.add('hidden')}
@@ -783,8 +787,14 @@ function shufLeft(){let s=store.get('shuf',{n:3,t:Date.now()});const gain=Math.f
 function shufUse(){const s=shufLeft();if(s.n>=SH.max)s.t=Date.now();s.n=Math.max(0,s.n-1);store.set('shuf',s)}
 function shufLabel(){const s=shufLeft();if(s.n>0){$('#shufBtn').textContent='SHUFFLE CARDS';$('#shufNote').textContent=`${s.n} of ${SH.max} free shuffles left`}
   else{const m=Math.max(1,Math.ceil((SH.every-(Date.now()-s.t))/60000));$('#shufBtn').textContent='WATCH AD';$('#shufNote').textContent=`Watch a short ad to shuffle · next free one in ${m} min`}}
+// before the "no moves" card: one slow sheen across the whole board (same light as a win), with a few soft stars, then a gentle dim
+async function loseFlash(){clearTimeout(fxTimer);const R=st.rows||4,W=4*S,Hh=R*H;let stars='';
+  for(let k=0;k<14;k++){const sz=k%4===0?12:(k%2?6:9),x=Math.random()*(W-sz),y=Math.random()*(Hh-sz),d=Math.round(Math.random()*700);
+    stars+=`<span class="star" style="left:${x}px;top:${y}px;width:${sz}px;height:${sz}px;animation-delay:${d}ms">${STAR}</span>`}
+  fx$.innerHTML=`<div class="losedim"></div><div class="losebox"></div><div class="burst" style="left:0;top:0;width:${W}px;height:${Hh}px;z-index:32">${stars}</div>`;
+  await wait(1500)}
 function showLose(){shufLabel();$('#lose').classList.remove('hidden')}
-function doShuffle(){const b=st.board,R=st.rows||4,N=4*R,rng=Math.random;
+function doShuffle(){fx$.innerHTML='';const b=st.board,R=st.rows||4,N=4*R,rng=Math.random;
   let pool=b.filter(Boolean).concat(...st.stacks);
   const byImg={};pool.forEach(p=>(byImg[p.img]=byImg[p.img]||[]).push(p));
   const full=Object.keys(byImg).filter(k=>byImg[k].length===4);const pick=full[Math.floor(rng()*full.length)];
