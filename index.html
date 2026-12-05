@@ -859,11 +859,13 @@ function autoPickOff(){AUTO.picking=false;$('#autoBtn').classList.remove('hidden
 async function autoAssemble(img,col){st.busy=true;const R=st.rows||4;
   if(col==null){let best=null;for(let c=0;c<3;c++){let ok=0;tutCells(R-2,c).forEach((t,q)=>{const p=st.board[t];if(p&&p.img===img&&p.q===q)ok++});if(!best||ok>best.ok)best={c,ok}}col=best.c}
   const cells=tutCells(R-2,col);
-  // one quarter at a time, at a person's pace
-  for(let q=0;q<4;q++){const t=cells[q],cur=st.board.findIndex(p=>p&&p.img===img&&p.q===q);if(cur<0||cur===t)continue;
-    const e=els.get(st.board[cur].id);if(e){e.classList.add('autopick');await wait(260)}
-    const nb=st.board.slice();[nb[t],nb[cur]]=[nb[cur],nb[t]];st.board=nb;sfx('pick');render(null);if(e)e.classList.remove('autopick');
-    sfx('land',Math.max(0,render.landAt-40));await wait(Math.max(620,render.longest+280))}
+  // one quarter at a time, at a person's pace: bottom row first, then the top row resting on it (like gravity in the real game)
+  for(let step=0;step<8;step++){const order=[2,3,0,1];let did=false;
+    for(const q of order){const t=cells[q],cur=st.board.findIndex(p=>p&&p.img===img&&p.q===q);if(cur<0||cur===t)continue;
+      const e=els.get(st.board[cur].id);if(e){e.classList.add('autopick');await wait(260)}
+      const nb=st.board.slice();[nb[t],nb[cur]]=[nb[cur],nb[t]];gravity(nb);st.board=nb;sfx('pick');render(null);if(e)e.classList.remove('autopick');
+      sfx('land',Math.max(0,render.landAt-40));await wait(Math.max(620,render.longest+280));did=true;break}
+    if(!did)break}
   await wait(250);await resolve()}
 // solve every remaining image, using the solver's winning order; cards still in the piles are dropped in when needed
 async function autoFinishAll(){const L0=st.L;st.hist=[];try{undoBadge()}catch(e){}autoPickOff();AUTO.running=true;$('#autoBar').classList.add('hidden');st.busy=true;clearHint&&clearHint();
