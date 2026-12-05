@@ -615,17 +615,17 @@ const BANK_FAMILY={"misty-forest": "forestcool", "white-trunks": "forestcool", "
 const SPARSE=new Set(["lone-tree", "sparkler", "grass-blur", "kestrel", "moon-branches", "car-mirror", "red-ivy", "lake-fisher", "carnation", "city-window", "glenfinnan", "coffee-table", "tree-moon", "sea-waves", "cherries", "shells", "hummingbird", "fern", "barn-owl", "balloons", "train-window", "puffin-water", "castle-lit", "giraffes", "misty-mountains", "umbrella", "lake-house", "raindrops", "marina", "red-flower-sky", "plums", "wet-leaves", "pumpkins", "milky-way", "library-bw", "gourds", "empty-coffee", "twin-towers", "spider-web", "red-creeper", "dunes", "red-peppers", "gull-rock", "red-maple-blur", "reeds-lake", "white-street", "tulips-rw", "empire-dusk", "istanbul-sunset", "white-horse-fog", "gull-stone", "gulls-hand", "sunflowers", "pumpkin-pile", "p291", "p206", "p143", "p078", "p090", "p115", "p202", "p095", "p150", "p205", "p082", "p269", "p299", "p044", "p301", "p033", "p111", "p246", "p110", "p173", "p077", "p076", "p155", "p237", "p259", "p065", "p151", "p239", "p252", "p154", "p156", "p270", "p133", "p138", "p114", "p158", "p221", "p186", "p184", "p067", "p097", "p223", "p242", "p040", "p037", "p085", "p119", "p009", "p050", "p264", "p240", "p245", "p160", "p134", "p002", "p215"]);// big empty areas or one repeated pattern: hard levels only
 // pick n bank images, spreading across families so similar images rarely meet in one level
 // pick n bank images for a level: one per look-alike family, newest photos first, and none from the level before
-function pickBank(n,seed,allowSparse,lvl,avoid,master){const rng=mulberry32(seed),maxTier=lvl<60?0:lvl<120?1:2;
+function pickBank(n,seed,allowSparse,lvl,avoid,master){const rng=mulberry32(seed),maxTier=lvl<499?0:2;// photos you already played return only after level 500
   const fam=i=>(BANK_FAMILY[BANK[i]]||BANK[i]).replace(/\d+$/,''),sp=i=>SPARSE.has(BANK[i]),tierOk=i=>(BANK_TIER[BANK[i]]??2)<=maxTier,fresh=i=>!avoid||!avoid.has(i);
   const all=shuffle([...BANK.keys()],rng),out=[],uf=new Set();
   const add=(list,uniq)=>{for(const i of list){if(out.length>=n)break;if(out.includes(i)||(uniq&&uf.has(fam(i))))continue;out.push(i);uf.add(fam(i))}};
   if(master){// every 50th level: look-alike pictures and plain, empty-ish ones together
-    add(all.filter(i=>fresh(i)&&sp(i)),false);
+    add(all.filter(i=>fresh(i)&&sp(i)&&tierOk(i)),false);
     const by={};all.filter(i=>fresh(i)&&!out.includes(i)).forEach(i=>(by[fam(i)]=by[fam(i)]||[]).push(i));
-    Object.values(by).filter(g=>g.length>1).sort((x,y)=>y.length-x.length).forEach(g=>add(g,false));}
+    Object.values(by).filter(g=>g.length>1).map(g=>g.filter(tierOk)).sort((x,y)=>y.length-x.length).forEach(g=>add(g,false));}
   const okSp=i=>allowSparse||!sp(i);
   // newest photos first; never reuse a recent one while any unused photo is left
-  add(all.filter(i=>fresh(i)&&okSp(i)&&tierOk(i)),true);add(all.filter(i=>fresh(i)&&okSp(i)),true);
+  add(all.filter(i=>fresh(i)&&okSp(i)&&tierOk(i)),true);add(all.filter(i=>fresh(i)&&tierOk(i)),false);add(all.filter(i=>tierOk(i)&&okSp(i)),true);add(all.filter(i=>fresh(i)&&okSp(i)),true);
   add(all.filter(i=>fresh(i)&&okSp(i)),false);add(all.filter(i=>fresh(i)),false);
   add(all.filter(i=>okSp(i)),true);add(all,false);
   return shuffle(out,rng)}
