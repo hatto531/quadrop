@@ -202,6 +202,9 @@ html.light .logo .seal{filter:brightness(.86) saturate(1.15) drop-shadow(0 1px 0
 .pt{background-color:var(--bg)!important}
 .looksave{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;font-size:13px;color:var(--muted)}.looksave.hidden{display:none}.looksave .btn-line,.looksave .btn-gold{width:auto;height:40px;padding:0 16px;font-size:13px;box-shadow:none}
 .piece.autopick{z-index:14;box-shadow:0 0 0 2px rgba(255,255,255,.85),0 10px 22px rgba(0,0,0,.4)!important;transform:scale(1.04);transition:transform .2s ease,box-shadow .2s ease}
+#hintBtn{position:relative}#hintBtn .hn{position:absolute;right:-3px;top:-3px;min-width:17px;height:17px;border-radius:9px;background:var(--surf);border:1px solid var(--gold2);color:var(--gold);font-size:10px;line-height:15px;text-align:center;font-weight:600}#hintBtn .hn:empty{display:none}#hintBtn.empty{opacity:.45}
+.hintzone{position:absolute;pointer-events:none;z-index:13;border-radius:6px;background:rgba(255,255,255,.10);box-shadow:inset 0 0 0 2px rgba(255,255,255,.55),inset 0 0 24px rgba(255,255,255,.18);animation:hzone 2.4s ease-in-out infinite}
+@keyframes hzone{0%,100%{opacity:.55}50%{opacity:1}}
 </style>
 </head>
 <body>
@@ -303,7 +306,7 @@ html.light .logo .seal{filter:brightness(.86) saturate(1.15) drop-shadow(0 1px 0
       <p>None of the images on the board can be completed with the cards you have.</p>
       <button class="btn-gold" id="shufBtn" type="button">SHUFFLE CARDS</button>
       <p class="shuf-note" id="shufNote"></p>
-      <button class="btn-line" id="guideBtn" type="button" style="width:100%">RESTART WITH HINTS</button><button class="btn-line" id="retryBtn" type="button" style="width:100%">RESTART LEVEL</button>
+      <button class="btn-line" id="retryBtn" type="button" style="width:100%">RESTART LEVEL</button>
     </div>
   </div>
 
@@ -647,7 +650,7 @@ function pushRecent(idxSet){if(!idxSet)return;let r=store.get('recent',[]);r=r.c
 const imgCache=new Map();
 function preload(urls,ms){return Promise.race([Promise.all(urls.map(u=>{if(imgCache.has(u))return imgCache.get(u).p;const im=new Image();im.src=u;const pr=(im.decode?im.decode():new Promise(r=>{im.onload=r})).catch(()=>{});imgCache.set(u,{im,p:pr});return pr})),new Promise(r=>setTimeout(r,ms||4000))])}
 function hardLevel(seed,T){for(let k=0;k<40;k++){const L=makeLevel(seed+k*7777,T);if(L)return L}return makeLevel(seed,null)}
-function loadLevel(i){try{board$.classList.remove('lost')}catch(e){}st.idx=Math.max(0,i);store.set('level',st.idx);
+function loadLevel(i){st.hints=HINTS_PER_LEVEL;st.hintKey=null;try{hintBadge()}catch(e){}try{board$.classList.remove('lost')}catch(e){}st.idx=Math.max(0,i);store.set('level',st.idx);
   const hard=isHard(st.idx),L=hard?hardLevel(PBASE*3+70000+st.idx,isMaster(st.idx)?MASTER:HARD):makeLevel(normalSeed(st.idx-Math.floor((st.idx+1)/10)));
   st.rows=L.rows;st.nimg=L.nimg;$('#game').classList.toggle('hard',hard);$('#game').classList.toggle('master',hard&&isMaster(st.idx));document.documentElement.classList.toggle('hardmode',hard);document.documentElement.classList.toggle('mastermode',hard&&isMaster(st.idx));layout();st.L=L;st.board=L.board.slice();st.stacks=L.stacks.map(s=>s.slice());const bankOrd=pickBank(L.nimg-Math.min(st.mixN>=12?L.nimg:st.mixN,photos.length),L.seed*13+5,hard,st.idx,(st.lastIdx!==st.idx||!st.curBank)?(pushRecent(st.lastIdx!==undefined&&st.lastIdx!==st.idx?st.curBank:null),recentAvoid()):st.avoidSet,hard&&isMaster(st.idx));
   const MIX_N=st.mixN,pool=MIX_N?photos:[],ord=shuffle([...pool.keys()],mulberry32(L.seed*31+7)),nMine=Math.min(MIX_N>=12?L.nimg:MIX_N,pool.length),slots=shuffle([...Array(L.nimg).keys()],mulberry32(L.seed*17+3)).slice(0,nMine);
@@ -734,7 +737,7 @@ async function resolve(){let hit=0;
   const cnt=Array(st.nimg).fill(0);st.board.forEach(p=>p&&cnt[p.img]++);
   const empties=st.board.filter(p=>!p).length,canDraw=empties>0&&st.stacks.some(s=>s.length);
   if(!cnt.includes(4)&&!canDraw){await wait(250);await loseFlash();showLose();return}
-  if(st.guide)setTimeout(()=>{if(!st.busy)showHint()},250)}
+}
 function toast(t){$('#toastTxt').textContent=t;$('#toast').classList.remove('hidden')}
 function hideToast(){$('#toast').classList.add('hidden')}
 
@@ -937,20 +940,27 @@ new MutationObserver(()=>{const open=!$('#settings').classList.contains('hidden'
 $('#lookOk').onclick=()=>{LOOK.saved=lookNow();lookBar();toast('SAVED');setTimeout(hideToast,900)};
 $('#lookUndo').onclick=()=>lookRevert();
 // ---------- hints ----------
-function clearHint(){board$.classList.remove('hinting');document.querySelectorAll('.piece.hint,#stacks>.hint').forEach(e=>e.classList.remove('hint'));document.querySelectorAll('.hintcol').forEach(e=>e.remove());const m=document.getElementById('hintMsg');if(m)m.remove()}
+function clearHint(){board$.classList.remove('hinting');document.querySelectorAll('.hintzone').forEach(e=>e.remove());document.querySelectorAll('.piece.hint,#stacks>.hint').forEach(e=>e.classList.remove('hint'));document.querySelectorAll('.hintcol').forEach(e=>e.remove());const m=document.getElementById('hintMsg');if(m)m.remove()}
 function hintMsg(t){clearTimeout(hintMsg.t);let m=document.getElementById('hintMsg');if(!m){m=document.createElement('div');m.id='hintMsg';document.body.appendChild(m)}m.textContent=t;hintMsg.t=setTimeout(()=>{const x=document.getElementById('hintMsg');if(x)x.remove()},4500)}
-function showHint(){clearHint();if(!st.board)return;
+// hints are a small budget per level (5), and they nudge rather than answer:
+// first tap shows only WHERE to build (a soft marker under two columns); tapping again on the same board shows WHICH picture
+const HINTS_PER_LEVEL=5;
+function hintBadge(){const b=$('#hintBtn');let n=b.querySelector('.hn');if(!n){n=document.createElement('span');n.className='hn';b.appendChild(n)}n.textContent=st.hints>0?st.hints:'';b.classList.toggle('empty',!(st.hints>0))}
+function boardKey(){return st.board.map(p=>p?p.id:'-').join(',')+'|'+st.stacks.map(x=>x.length).join(',')}
+function showHint(){if(!st.board)return;
+  const key=boardKey(),again=st.hintKey===key&&st.hintStage===1;clearHint();
+  if(!(st.hints>0)){hintMsg('No hints left for this level');return}
   const cn=Array(st.nimg).fill(0);st.board.forEach(p=>p&&cn[p.img]++);
   const PS=st.stacks.map(s=>s.map(p=>p.img)),E=st.board.filter(p=>!p).length;
   const mv=nextWin(cn,PS,E,400000);
   if(!mv){hintMsg('This board can\'t be won anymore — restart the level for a fresh try');return}
   if(mv.type==='unknown'){hintMsg('Too many choices to check — try completing a picture first');return}
-  if(mv.type==='drop'){const d=stacks$.children[mv.col];if(d)d.classList.add('hint');hintMsg('Drop a card from this pile into the empty space');return}
-  board$.classList.add('hinting');st.board.forEach(p=>{if(p&&p.img===mv.img){const e=els.get(p.id);if(e)e.classList.add('hint')}});
-  const box=document.createElement('div');box.className='hintcol';box.style.left=(mv.col*S)+'px';box.style.width=(2*S)+'px';board$.appendChild(box);
-  hintMsg('Complete the glowing picture inside the marked columns')}
+  st.hints--;hintBadge();st.hintKey=key;
+  if(mv.type==='drop'){const d=stacks$.children[mv.col];if(d)d.classList.add('hint');st.hintStage=2;hintMsg('A card from the glowing pile would help');return}
+  const R=st.rows||4,mark=document.createElement('div');mark.className='hintzone';mark.style.left=(mv.col*S)+'px';mark.style.width=(2*S)+'px';mark.style.top=((R-2)*H)+'px';mark.style.height=(2*H)+'px';board$.appendChild(mark);
+  if(again){st.hintStage=2;st.board.forEach(p=>{if(p&&p.img===mv.img){const e=els.get(p.id);if(e)e.classList.add('hint')}});hintMsg('This picture fits there')}
+  else{st.hintStage=1;hintMsg(['Try building on the left side','Try building in the middle','Try building on the right side'][mv.col]+' — tap again to see which picture')}}
 $('#hintBtn').onclick=()=>{if(!st.busy)showHint()};
-$('#guideBtn').onclick=()=>{$('#lose').classList.add('hidden');st.guide=true;loadLevel(st.idx);const L=st.L;const w=()=>{if(st.L!==L)return;if(st.busy)return setTimeout(w,200);showHint()};setTimeout(w,400)};
 board$.addEventListener('pointerdown',()=>{if(document.querySelector('.piece.hint,.hintcol'))clearHint()},true);
 $('#retryBtn').onclick=()=>{st.guide=false;loadLevel(st.idx)};
 $('#prevLvl').onclick=()=>{$('#settings').classList.add('hidden');loadLevel(st.idx-1)};
