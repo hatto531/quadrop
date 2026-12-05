@@ -213,6 +213,15 @@ html.light .logo .seal{filter:brightness(.86) saturate(1.15) drop-shadow(0 1px 0
 .hintzone{position:absolute;pointer-events:none;z-index:13;border-radius:6px;background:rgba(255,255,255,.10);box-shadow:inset 0 0 0 2px rgba(255,255,255,.55),inset 0 0 24px rgba(255,255,255,.18);animation:hzone 2.4s ease-in-out infinite}
 @keyframes hzone{0%,100%{opacity:.55}50%{opacity:1}}
 #sndBtn{display:none!important}
+.ob{gap:10px}
+.ob-l{margin-top:14px;font-size:11px;letter-spacing:2.5px;text-transform:uppercase;color:var(--gold2);font-weight:500}
+.ob-l .opt{text-transform:none;letter-spacing:.5px;color:var(--muted)}
+.seg2 button{height:48px;border-radius:14px;font-size:15px;letter-spacing:1px;border-color:var(--line);background:rgba(255,255,255,.02)}
+.seg2 button[aria-pressed="true"]{border-color:var(--gold);color:var(--gold);background:rgba(230,194,122,.08);box-shadow:inset 0 0 0 1px rgba(230,194,122,.25)}
+.ob-in{border-radius:14px;height:50px}
+.ob-themes{grid-template-columns:repeat(6,1fr)!important;gap:12px 0!important}.ob-themes .th{width:38px;height:38px}
+.pats,#pats0{grid-template-columns:repeat(5,1fr)!important;gap:10px!important;justify-items:center}.pats .pt{width:100%;max-width:52px}
+.th::after{width:8px;height:8px;right:4px;bottom:4px}
 </style>
 </head>
 <body>
@@ -594,7 +603,7 @@ function sceneURL(scene,variant){const k=scene+':'+variant;if(artCache.has(k))re
 
 // ---------- storage ----------
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-const APPV='1796499388';
+const APPV='1796499537';
 // always run the newest version: if the server has a newer copy than the one cached on this phone, reload once
 (()=>{if(location.protocol==='file:')return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&sessionStorage.getItem('qd_rl')!==m[1]){sessionStorage.setItem('qd_rl',m[1]);location.reload()}}).catch(()=>{})})();
 const store={get(k,d){try{const v=localStorage.getItem('qd_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('qd_'+k,JSON.stringify(v))}catch(e){}}};
@@ -996,23 +1005,18 @@ $('#prevLvl').onclick=()=>{$('#settings').classList.add('hidden');loadLevel(st.i
 $('#nextLvl').onclick=()=>{$('#settings').classList.add('hidden');loadLevel(st.idx+1)};
 
 // ---------- themes (dark + gold always) ----------
-const THEMES=[
- {id:'navy',deep:'#1B2B4E',name:'Midnight navy',light:'#E4E8F1',lightline:'#C9D0DE',bg:'#0B1220',surf:'#131D33',slot:'#101931',line:'#2A3654',card:'#16213A'},
+const THEMES=[{id:'navy',deep:'#1B2B4E',name:'Midnight navy',light:'#E4E8F1',lightline:'#C9D0DE',bg:'#0B1220',surf:'#131D33',slot:'#101931',line:'#2A3654',card:'#16213A'},
  {id:'onyx',deep:'#2B2B33',name:'Onyx black',light:'#ECEAE6',lightline:'#D2CFC8',bg:'#0D0D0F',surf:'#1A1A1E',slot:'#141417',line:'#2F2F35',card:'#1F1F24'},
  {id:'emerald',deep:'#15392B',name:'Deep emerald',light:'#E3EEE8',lightline:'#C6D9CE',bg:'#06140E',surf:'#0F2419',slot:'#0B1C14',line:'#1F3E2F',card:'#123023'},
  {id:'burgundy',deep:'#43202C',name:'Burgundy',light:'#F2E6E8',lightline:'#DFC9CD',bg:'#16090D',surf:'#271219',slot:'#1E0D13',line:'#45232F',card:'#30161F'},
  {id:'plum',deep:'#32244D',name:'Royal plum',light:'#ECE6F3',lightline:'#D4CAE2',bg:'#110A1B',surf:'#1F1530',slot:'#180F26',line:'#372852',card:'#26193A'},
  {id:'petrol',deep:'#173B43',name:'Petrol teal',light:'#E1EEF0',lightline:'#C3D9DC',bg:'#061316',surf:'#0E2328',slot:'#0A1B1F',line:'#1F3D44',card:'#12292F'},
- {id:'ivory',deep:'#5C4B33',mode:'light',name:'Ivory',bg:'#F6F1E7',surf:'#FFFDF8',slot:'#EFE7D8',line:'#DCCFB6',card:'#EFE6D3',board:'#E6DBC6',text:'#2A2418',muted:'#6F634F'},
- {id:'pearl',deep:'#3B4559',mode:'light',name:'Pearl grey',bg:'#EEF0F4',surf:'#FAFBFD',slot:'#E4E8EF',line:'#D3D8E2',card:'#E3E7EE',board:'#D9DFE9',text:'#1C2333',muted:'#5F6880'},
- {id:'sand',deep:'#604B34',mode:'light',name:'Soft sand',bg:'#F3E9DC',surf:'#FBF5EC',slot:'#EBDECC',line:'#DFCDB4',card:'#EADCC8',board:'#E0CFB7',text:'#2E2418',muted:'#75624C'},
- {id:'sage',deep:'#2F4A3B',mode:'light',name:'Sage',bg:'#E9EFEA',surf:'#F7FAF7',slot:'#DFE7E1',line:'#CCD9CF',card:'#DCE6DE',board:'#D2DED5',text:'#1B2A21',muted:'#5A6B61'},
- {id:'blush',deep:'#5C3642',mode:'light',name:'Blush',bg:'#F5ECEC',surf:'#FDF8F8',slot:'#EDE0E0',line:'#E3CFCF',card:'#EEDFDF',board:'#E6D3D3',text:'#2E1E22',muted:'#745C60'},
- {id:'sky',deep:'#2C4A66',mode:'light',name:'Sky',bg:'#EAF1F6',surf:'#F8FBFD',slot:'#DEE8F0',line:'#CCDCE8',card:'#DCE8F1',board:'#CFDFEB',text:'#152432',muted:'#56697C'},
+ {id:'ivory',deep:'#5C4B33',mode:'light',name:'Ivory',bg:'#F7F3EA',surf:'#FFFDF8',slot:'#EFE9DC',line:'#DFD5C1',card:'#EEE7D8',board:'#E8E0CF',text:'#2A2418',muted:'#6F634F'},
+ {id:'sage',deep:'#2F4A3B',mode:'light',name:'Sage',bg:'#DCE8DF',surf:'#EEF5F0',slot:'#CFDFD3',line:'#B3CBB9',card:'#CCDDD0',board:'#BFD4C4',text:'#1B2A21',muted:'#5A6B61'},
+ {id:'sky',deep:'#2C4A66',mode:'light',name:'Sky',bg:'#DCEAF5',surf:'#EEF5FB',slot:'#CFE0EF',line:'#B5CDE3',card:'#CCDEEE',board:'#C0D6EA',text:'#152432',muted:'#56697C'},
  {"id": "parchment", "deep": "#5A4630", "mode": "light", "name": "Parchment", "bg": "#E8DCC2", "surf": "#F3EAD6", "slot": "#DFD0B1", "line": "#CDB98F", "card": "#DFCFAE", "board": "#D9C7A2", "text": "#33281A", "muted": "#7A6849"},
  {"id": "rosewood", "deep": "#5B3A3A", "mode": "light", "name": "Faded rose", "bg": "#E6D3CB", "surf": "#F1E4DE", "slot": "#DCC5BC", "line": "#C9AB9F", "card": "#DCC4BA", "board": "#D4B8AC", "text": "#33201D", "muted": "#7A5D56"},
- {"id": "verdigris", "deep": "#2E4A45", "mode": "light", "name": "Antique teal", "bg": "#D5DFD8", "surf": "#E5ECE6", "slot": "#C8D5CC", "line": "#AFC2B6", "card": "#C7D4CB", "board": "#BDCCC2", "text": "#1E2C28", "muted": "#556B63"},
- {"id": "olive", "deep": "#4A4A2E", "mode": "light", "name": "Old olive", "bg": "#DEDCC6", "surf": "#EBEAD8", "slot": "#D2CFB4", "line": "#BDB995", "card": "#D1CEB2", "board": "#C8C4A6", "text": "#2B2A1A", "muted": "#6B6948"}];
+ {"id": "lilac", "deep": "#3F3560", "mode": "light", "name": "Lilac", "bg": "#E7E1F0", "surf": "#F4F0FA", "slot": "#DCD4EA", "line": "#C6BADB", "card": "#DAD1E9", "board": "#D0C5E3", "text": "#231C33", "muted": "#635A77"}];
 
 // ---------- logo scene tinted to the chosen color ----------
 function sceneParts(D){const k=(t)=>mixHex(D,'#000000',t),w=(t)=>mixHex('#FFFFFF',D,t);
@@ -1032,12 +1036,14 @@ function applyScene(D){const r=document.documentElement.style;r.setProperty('--s
 function hardEmblem(D){const g='#E6C27A';return `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='14' y='14' width='72' height='72' rx='14' fill='${mixHex('#FFFFFF',D,.12)}' stroke='${g}' stroke-opacity='.7' stroke-width='1.2'/><g fill='none' stroke='${g}' stroke-width='1.6' stroke-linejoin='round'><rect x='33' y='33' width='34' height='34'/><rect x='33' y='33' width='34' height='34' transform='rotate(45 50 50)'/></g><circle cx='50' cy='50' r='6' fill='${g}'/><g fill='${g}'><circle cx='24' cy='24' r='1.6'/><circle cx='76' cy='24' r='1.6'/><circle cx='24' cy='76' r='1.6'/><circle cx='76' cy='76' r='1.6'/></g></svg>`}
 const LIGHT_MIX=.3;// share of the light tint over the dark background
 function mixHex(a,b,t){const p=x=>[1,3,5].map(i=>parseInt(x.slice(i,i+2),16));const A=p(a),B=p(b);return'#'+A.map((v,i)=>Math.round(v*t+B[i]*(1-t)).toString(16).padStart(2,'0')).join('')}
-function applyTheme(id){const t=THEMES.find(x=>x.id===id)||THEMES[0];const r=document.documentElement.style;
+const THEME_ALIAS={"sand": "parchment", "verdigris": "sage", "olive": "parchment", "blush": "rosewood", "pearl": "ivory"};
+function applyTheme(id){id=THEME_ALIAS[id]||id;const t=THEMES.find(x=>x.id===id)||THEMES[0];const r=document.documentElement.style;
   ['bg','surf','slot','line','card'].forEach(k=>r.setProperty('--'+k,t[k]));const isLight=t.mode==='light';document.documentElement.classList.toggle('light',isLight);applyScene(t.deep);
   if(isLight){r.setProperty('--light',t.board);r.setProperty('--lightline',mixHex(t.text,t.board,.12));r.setProperty('--ivory',t.text);r.setProperty('--muted',t.muted);r.setProperty('--gold','#A67C2E');r.setProperty('--gold2','#B8913F');r.setProperty('--goldL','#C9A24D')}
   else{r.setProperty('--light',mixHex(t.light,t.bg,LIGHT_MIX));r.setProperty('--lightline',mixHex(t.light,t.bg,LIGHT_MIX+.1));r.setProperty('--ivory','#F2EBDD');r.setProperty('--muted','#8E98AD');r.setProperty('--gold','#E6C27A');r.setProperty('--gold2','#B8913F');r.setProperty('--goldL','#F0D48F')}document.querySelector('meta[name=theme-color]').content=t.bg;
   store.set('theme',t.id);if(typeof paintAvatars==='function'&&document.querySelector('.av'))try{paintAvatars()}catch(e){}document.querySelectorAll('.th').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===t.id));try{applyPattern(store.get('pattern','stars'));paintPatPreviews()}catch(e){}}
-const SWATCH={"navy": "#24407A", "onyx": "#3A3A40", "emerald": "#1F6E4C", "burgundy": "#7C2438", "plum": "#5E3C8F", "petrol": "#1E6672", "ivory": "#E9D9B8", "pearl": "#C9D0DC", "sand": "#DFC29C", "sage": "#B7CFBE", "blush": "#E5BCC3", "sky": "#B2D0E6", "parchment": "#D9C49A", "rosewood": "#CFA89C", "verdigris": "#9DB8AC", "olive": "#B5B087"};// clear, saturated preview of each background colour
+const SWATCH={"navy": "#24407A", "onyx": "#1C1C1F", "emerald": "#1F6E4C", "burgundy": "#7C2438", "plum": "#5E3C8F", "petrol": "#1E6672", "ivory": "#F3ECDD", "sage": "#9FC1A8", "sky": "#9EC4E4", "parchment": "#D9B979", "rosewood": "#C99487", "lilac": "#B9A8D8"};// clear, saturated preview of each background colour
+const TH_ORDER=['onyx','navy','emerald','burgundy','plum','petrol','ivory','parchment','sage','rosewood','sky','lilac'];THEMES.sort((a,b)=>TH_ORDER.indexOf(a.id)-TH_ORDER.indexOf(b.id));
 const th$=$('#themes');THEMES.forEach(t=>{const b=document.createElement('button');b.type='button';b.className='th';b.dataset.id=t.id;b.setAttribute('aria-label',t.name);b.title=t.name;
   b.style.background=`radial-gradient(circle at 32% 28%,rgba(255,255,255,.28),rgba(255,255,255,0) 55%),${SWATCH[t.id]}`;b.onclick=()=>applyTheme(t.id);th$.appendChild(b)});
 {const t0=$('#themes0');[...th$.children].forEach(b=>{const c=b.cloneNode(true);c.onclick=()=>{applyTheme(c.dataset.id);paintAvatars&&0};t0.appendChild(c)})}
