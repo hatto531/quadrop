@@ -307,7 +307,7 @@ html.light .logo .seal{filter:brightness(.86) saturate(1.15) drop-shadow(0 1px 0
       <p>None of the images on the board can be completed with the cards you have.</p>
       <button class="btn-gold" id="shufBtn" type="button">SHUFFLE CARDS</button>
       <p class="shuf-note" id="shufNote"></p>
-      <button class="btn-line" id="retryBtn" type="button" style="width:100%">RESTART LEVEL</button>
+      <button class="btn-line" id="loseUndo" type="button" style="width:100%">GO BACK 3 STEPS</button><button class="btn-line" id="retryBtn" type="button" style="width:100%">RESTART LEVEL</button>
     </div>
   </div>
 
@@ -830,7 +830,7 @@ function shufLabel(){const s=shufLeft();if(s.n>0){$('#shufBtn').textContent='SHU
 async function loseFlash(){clearTimeout(fxTimer);
   fx$.innerHTML='<div class="losered"></div>';board$.classList.add('lost');await wait(1600)}
 function clearLost(){board$.classList.remove('lost')}
-function showLose(){shufLabel();$('#lose').classList.remove('hidden')}
+function showLose(){{const n=Math.min(st.undos||0,(st.hist||[]).length);const b=$('#loseUndo');b.style.display=n?'':'none';b.textContent=n===1?'GO BACK 1 STEP':'GO BACK '+n+' STEPS'}shufLabel();$('#lose').classList.remove('hidden')}
 function doShuffle(){fx$.innerHTML='';clearLost();const b=st.board,R=st.rows||4,N=4*R,rng=Math.random;
   let pool=b.filter(Boolean).concat(...st.stacks);
   const byImg={};pool.forEach(p=>(byImg[p.img]=byImg[p.img]||[]).push(p));
@@ -937,6 +937,13 @@ async function undo(){if(st.busy||!(st.undos>0)||!st.hist||!st.hist.length){if(!
   st.board=h.board;st.stacks=h.stacks;st.done=h.done;st.combo=h.combo;st.prevHit=h.prevHit;st.busy=true;sfx('pick');render(null);hud();undoBadge();
   await wait(Math.max(300,render.longest+40));st.busy=false;autoUpdate()}
 $('#undoBtn').onclick=()=>undo();
+// from the "no moves" card: step back as many moves as are left (up to 3) in one go
+async function undoMany(){const n=Math.min(st.undos||0,(st.hist||[]).length);if(!n)return;
+  let h;for(let k=0;k<n;k++){h=st.hist.pop();st.undos--}
+  $('#lose').classList.add('hidden');fx$.innerHTML='';board$.classList.remove('lost');try{clearHint()}catch(e){}
+  st.board=h.board;st.stacks=h.stacks;st.done=h.done;st.combo=h.combo;st.prevHit=h.prevHit;st.busy=true;sfx('pick');render(null);hud();undoBadge();
+  await wait(Math.max(300,render.longest+40));st.busy=false;autoUpdate()}
+$('#loseUndo').onclick=()=>undoMany();
 // ---------- settings look: preview first, keep only when saved ----------
 const LOOK={saved:null};
 function lookNow(){return {theme:store.get('theme','navy'),pattern:store.get('pattern','stars')}}
