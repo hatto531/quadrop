@@ -191,6 +191,8 @@ html.light .logo .seal{filter:brightness(.86) saturate(1.15) drop-shadow(0 1px 0
 .opt{opacity:.7;font-size:12px}
 .ob-themes{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;justify-items:center}.ob-themes .th{width:32px;height:32px}
 .av{box-shadow:0 3px 10px rgba(0,0,0,.25);transition:box-shadow .3s,transform .25s}.av[aria-pressed="true"]{transform:scale(1.06)}
+#playBtn{background:var(--bg);color:var(--gold);border:1.5px solid var(--gold);box-shadow:inset 0 0 0 1px rgba(230,194,122,.18),0 0 0 4px rgba(230,194,122,.06);text-shadow:none}
+#playBtn:active{background:rgba(230,194,122,.1)}
 </style>
 </head>
 <body>
@@ -957,6 +959,8 @@ const SWATCH={"navy": "#24407A", "onyx": "#3A3A40", "emerald": "#1F6E4C", "burgu
 const th$=$('#themes');THEMES.forEach(t=>{const b=document.createElement('button');b.type='button';b.className='th';b.dataset.id=t.id;b.setAttribute('aria-label',t.name);b.title=t.name;
   b.style.background=`radial-gradient(circle at 32% 28%,rgba(255,255,255,.28),rgba(255,255,255,0) 55%),${SWATCH[t.id]}`;b.onclick=()=>applyTheme(t.id);th$.appendChild(b)});
 {const t0=$('#themes0');[...th$.children].forEach(b=>{const c=b.cloneNode(true);c.onclick=()=>{applyTheme(c.dataset.id);paintAvatars&&0};t0.appendChild(c)})}
+const DARKPREF=!(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches);
+if(store.get('theme',null)===null){store.set('theme',DARKPREF?'navy':'ivory');store.set('pattern',DARKPREF?'stars':'damask')}
 applyTheme(store.get('theme','navy'));
 
 
