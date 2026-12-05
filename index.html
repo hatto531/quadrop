@@ -82,6 +82,9 @@ html.mastermode,html.mastermode body{background-image:radial-gradient(70% 45% at
 .sheenbox::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,0) 35%,rgba(255,255,255,.32) 50%,rgba(255,255,255,0) 65%);background-size:260% 100%;background-position:120% 0;animation:sheen .7s ease-in-out both}
 #fx .losebox{position:absolute;inset:0;overflow:hidden;border-radius:4px;pointer-events:none;z-index:31}
 #fx .losebox::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,0) 38%,rgba(255,255,255,.28) 50%,rgba(255,255,255,0) 62%);background-size:260% 100%;background-position:120% 0;animation:sheen 1.1s ease-in-out both}
+#fx .losered{position:absolute;inset:-2px;border-radius:6px;pointer-events:none;z-index:30;background:rgba(190,55,60,.16);box-shadow:inset 0 0 0 2px rgba(220,90,90,.55),inset 0 0 38px rgba(200,60,60,.45);animation:losered 1.4s ease-in-out both}
+@keyframes losered{0%{opacity:0}35%{opacity:1}55%{opacity:.6}75%{opacity:1}100%{opacity:.85}}
+#board.lost .piece{filter:grayscale(.85) brightness(.8);transition:filter 1.1s ease}
 #fx .losedim{position:absolute;inset:0;border-radius:4px;background:rgba(6,10,22,.38);pointer-events:none;z-index:30;animation:losedim .6s ease-out .9s both}
 @keyframes losedim{from{opacity:0}to{opacity:1}}
 @keyframes sheen{0%{background-position:120% 0;opacity:1}80%{opacity:1}100%{background-position:-60% 0;opacity:0}}
@@ -634,7 +637,7 @@ function pushRecent(idxSet){if(!idxSet)return;let r=store.get('recent',[]);r=r.c
 const imgCache=new Map();
 function preload(urls,ms){return Promise.race([Promise.all(urls.map(u=>{if(imgCache.has(u))return imgCache.get(u).p;const im=new Image();im.src=u;const pr=(im.decode?im.decode():new Promise(r=>{im.onload=r})).catch(()=>{});imgCache.set(u,{im,p:pr});return pr})),new Promise(r=>setTimeout(r,ms||4000))])}
 function hardLevel(seed,T){for(let k=0;k<40;k++){const L=makeLevel(seed+k*7777,T);if(L)return L}return makeLevel(seed,null)}
-function loadLevel(i){st.idx=Math.max(0,i);store.set('level',st.idx);
+function loadLevel(i){try{board$.classList.remove('lost')}catch(e){}st.idx=Math.max(0,i);store.set('level',st.idx);
   const hard=isHard(st.idx),L=hard?hardLevel(PBASE*3+70000+st.idx,isMaster(st.idx)?MASTER:HARD):makeLevel(normalSeed(st.idx-Math.floor((st.idx+1)/10)));
   st.rows=L.rows;st.nimg=L.nimg;$('#game').classList.toggle('hard',hard);$('#game').classList.toggle('master',hard&&isMaster(st.idx));document.documentElement.classList.toggle('hardmode',hard);document.documentElement.classList.toggle('mastermode',hard&&isMaster(st.idx));layout();st.L=L;st.board=L.board.slice();st.stacks=L.stacks.map(s=>s.slice());const bankOrd=pickBank(L.nimg-Math.min(st.mixN>=12?L.nimg:st.mixN,photos.length),L.seed*13+5,hard,st.idx,(st.lastIdx!==st.idx||!st.curBank)?(pushRecent(st.lastIdx!==undefined&&st.lastIdx!==st.idx?st.curBank:null),recentAvoid()):st.avoidSet,hard&&isMaster(st.idx));
   const MIX_N=st.mixN,pool=MIX_N?photos:[],ord=shuffle([...pool.keys()],mulberry32(L.seed*31+7)),nMine=Math.min(MIX_N>=12?L.nimg:MIX_N,pool.length),slots=shuffle([...Array(L.nimg).keys()],mulberry32(L.seed*17+3)).slice(0,nMine);
@@ -810,13 +813,11 @@ function shufUse(){const s=shufLeft();if(s.n>=SH.max)s.t=Date.now();s.n=Math.max
 function shufLabel(){const s=shufLeft();if(s.n>0){$('#shufBtn').textContent='SHUFFLE CARDS';$('#shufNote').textContent=`${s.n} of ${SH.max} free shuffles left`}
   else{const m=Math.max(1,Math.ceil((SH.every-(Date.now()-s.t))/60000));$('#shufBtn').textContent='WATCH AD';$('#shufNote').textContent=`Watch a short ad to shuffle · next free one in ${m} min`}}
 // before the "no moves" card: one slow sheen across the whole board (same light as a win), with a few soft stars, then a gentle dim
-async function loseFlash(){clearTimeout(fxTimer);const R=st.rows||4,W=4*S,Hh=R*H;let stars='';
-  for(let k=0;k<14;k++){const sz=k%4===0?12:(k%2?6:9),x=Math.random()*(W-sz),y=Math.random()*(Hh-sz),d=Math.round(Math.random()*700);
-    stars+=`<span class="star" style="left:${x}px;top:${y}px;width:${sz}px;height:${sz}px;animation-delay:${d}ms">${STAR}</span>`}
-  fx$.innerHTML=`<div class="losedim"></div><div class="losebox"></div><div class="burst" style="left:0;top:0;width:${W}px;height:${Hh}px;z-index:32">${stars}</div>`;
-  await wait(1500)}
+async function loseFlash(){clearTimeout(fxTimer);
+  fx$.innerHTML='<div class="losered"></div>';board$.classList.add('lost');await wait(1600)}
+function clearLost(){board$.classList.remove('lost')}
 function showLose(){shufLabel();$('#lose').classList.remove('hidden')}
-function doShuffle(){fx$.innerHTML='';const b=st.board,R=st.rows||4,N=4*R,rng=Math.random;
+function doShuffle(){fx$.innerHTML='';clearLost();const b=st.board,R=st.rows||4,N=4*R,rng=Math.random;
   let pool=b.filter(Boolean).concat(...st.stacks);
   const byImg={};pool.forEach(p=>(byImg[p.img]=byImg[p.img]||[]).push(p));
   const full=Object.keys(byImg).filter(k=>byImg[k].length===4);const pick=full[Math.floor(rng()*full.length)];
@@ -840,16 +841,31 @@ function autoUpdate(){const left=(st.nimg||12)-st.done,show=st.L&&left>0&&left<=
 function autoPickOn(){AUTO.picking=true;$('#autoBtn').classList.add('hidden');$('#autoPick').classList.remove('hidden');$('#game').classList.add('picking');
   const can=new Set(completable());st.board.forEach(p=>{if(p&&els.get(p.id))els.get(p.id).classList.toggle('can',can.has(p.img))})}
 function autoPickOff(){AUTO.picking=false;$('#autoBtn').classList.remove('hidden');$('#autoPick').classList.add('hidden');$('#game').classList.remove('picking');document.querySelectorAll('.piece.can').forEach(e=>e.classList.remove('can'))}
-async function autoAssemble(img){autoPickOff();AUTO.running=true;$('#autoBar').classList.add('hidden');st.busy=true;const R=st.rows||4,b=st.board;
-  let best=null;for(let r=0;r<R-1;r++)for(let c=0;c<3;c++){const cells=tutCells(r,c);let ok=0;cells.forEach((t,q)=>{const p=b[t];if(p&&p.img===img&&p.q===q)ok++});if(!best||ok>best.ok||(ok===best.ok&&r>best.r))best={cells,ok,r}}
-  for(let q=0;q<4;q++){const t=best.cells[q],cur=st.board.findIndex(p=>p&&p.img===img&&p.q===q);if(cur===t)continue;
-    const nb=st.board.slice();[nb[t],nb[cur]]=[nb[cur],nb[t]];st.board=nb;sfx('pick');render(null);sfx('land',Math.max(0,render.landAt-40));await wait(Math.max(380,render.longest+60))}
-  await resolve();AUTO.running=false;if($('#toast').classList.contains('hidden'))st.busy=false;autoUpdate()}
-$('#autoBtn').onclick=()=>{if(st.busy)return;const c=completable();if(c.length===1)autoAssemble(c[0]);else autoPickOn()};
-$('#autoRand').onclick=()=>{const c=completable();if(c.length)autoAssemble(c[Math.floor(Math.random()*c.length)])};
+// place one image's four quarters as a 2x2 block on the BOTTOM rows of the given columns, all pieces gliding together
+async function autoAssemble(img,col){st.busy=true;const R=st.rows||4,nb=st.board.slice();
+  if(col==null){let best=null;for(let c=0;c<3;c++){let ok=0;tutCells(R-2,c).forEach((t,q)=>{const p=nb[t];if(p&&p.img===img&&p.q===q)ok++});if(!best||ok>best.ok)best={c,ok}}col=best.c}
+  const cells=tutCells(R-2,col);let moved=false;
+  for(let q=0;q<4;q++){const t=cells[q],cur=nb.findIndex(p=>p&&p.img===img&&p.q===q);if(cur<0||cur===t)continue;[nb[t],nb[cur]]=[nb[cur],nb[t]];moved=true}
+  gravity(nb);st.board=nb;
+  if(moved){sfx('pick');render(null);sfx('land',Math.max(0,render.landAt-40));await wait(Math.max(700,render.longest+260))}
+  await resolve()}
+// solve every remaining image, using the solver's winning order; cards still in the piles are dropped in when needed
+async function autoFinishAll(){const L0=st.L;autoPickOff();AUTO.running=true;$('#autoBar').classList.add('hidden');st.busy=true;clearHint&&clearHint();
+  for(let guard=0;guard<60&&st.L===L0&&st.done<st.nimg;guard++){
+    const cn=Array(st.nimg).fill(0);st.board.forEach(p=>p&&cn[p.img]++);const PS=st.stacks.map(x=>x.map(p=>p.img)),E=st.board.filter(p=>!p).length;
+    let mv=nextWin(cn,PS,E,400000);
+    if(!mv||mv.type==='unknown'){const c=completable();if(c.length)mv={type:'build',img:c[0],col:null};else if(E>0&&PS.some(x=>x.length))mv={type:'drop',col:PS.findIndex(x=>x.length)};else break}
+    if(st.L!==L0)break;
+    if(mv.type==='build'){await autoAssemble(mv.img,mv.col)}
+    else{const space=colsWithSpace();if(!space.length)break;const card=st.stacks[mv.col].shift();st.board[space[0]]=card;const fresh=new Set([card.id]);gravity(st.board);refill(st.board,st.stacks,fresh);render(fresh);sfx('card',Math.max(0,render.landAt-40));await wait(Math.max(500,render.longest+160));await resolve()}
+    if(!$('#toast').classList.contains('hidden'))break;
+    await wait(220)}
+  AUTO.running=false;if(st.L===L0&&$('#toast').classList.contains('hidden'))st.busy=false;autoUpdate()}
+$('#autoBtn').onclick=()=>{if(st.busy)return;autoFinishAll()};
+$('#autoRand').onclick=()=>{if(!st.busy)autoFinishAll()};
 $('#autoCancel').onclick=autoPickOff;
 board$.addEventListener('pointerdown',e=>{if(!AUTO.picking)return;const pe=e.target.closest('.piece');if(!pe||!pe.classList.contains('can'))return;e.stopImmediatePropagation();e.preventDefault();
-  const p=st.board.find(x=>x&&x.id===+pe.dataset.id);if(p)autoAssemble(p.img)},true);
+  autoFinishAll()},true);
 
 // ---------- drop from any pile: when a pile is empty but its column has space ----------
 // lets the player move a pile's top card into another column, or drop them at random
