@@ -605,7 +605,7 @@ function sceneURL(scene,variant){const k=scene+':'+variant;if(artCache.has(k))re
 
 // ---------- storage ----------
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-const APPV='1796499756';
+const APPV='1796499978';
 // always run the newest version: if the server has a newer copy than the one cached on this phone, reload once
 (()=>{if(location.protocol==='file:')return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&sessionStorage.getItem('qd_rl')!==m[1]){sessionStorage.setItem('qd_rl',m[1]);location.reload()}}).catch(()=>{})})();
 const store={get(k,d){try{const v=localStorage.getItem('qd_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('qd_'+k,JSON.stringify(v))}catch(e){}}};
@@ -1067,7 +1067,13 @@ const STARFIELD=starfieldURI();
 const PAT_ALIAS={hex:'zellige',circles:'arabesque',waves:'mashrabiya',dots:'herringbone'};
 function applyPattern(id){id=PAT_ALIAS[id]||id;const pt=PATS.find(x=>x.id===id)||PATS.find(x=>x.id==='stars');const r=document.documentElement.style;
   if(pt.id==='stars'){r.setProperty('--pat',`url("${STARFIELD}")`);r.setProperty('--patsize','cover');r.setProperty('--patrep','no-repeat')}
-  else{const light=document.documentElement.classList.contains('light');const u=light?pt.url.replace(/%23E6C27A/g,'%23A67C2E').replace(/opacity='(0?\.\d+)'/g,(m,v)=>`opacity='${Math.min(.6,v*1.7).toFixed(2)}'`):pt.url;r.setProperty('--pat',`url("${u}")`);r.setProperty('--patsize',pt.size);r.setProperty('--patrep',pt.size==='cover'||pt.size==='100% 100%'?'no-repeat':'repeat')}
+  else{const light=document.documentElement.classList.contains('light');let u=light?pt.url.replace(/%23E6C27A/g,'%23A67C2E').replace(/opacity='(0?\.\d+)'/g,(m,v)=>`opacity='${Math.min(.4,v*1.1).toFixed(2)}'`):pt.url.replace(/opacity='(0?\.\d+)'/g,(m,v)=>`opacity='${(v*.85).toFixed(2)}'`);let size=pt.size;
+    // tiled motifs get breathing room: each motif sits alone in a tile 2.2x wider, alternate rows offset
+    const SPACED=['octa','zellige','arabesque','mashrabiya','damask','diamond'];const mm=size.match(/^(\d+)px (\d+)px$/);
+    if(SPACED.includes(pt.id)&&mm){const w=+mm[1],h=+mm[2],W=Math.round(w*1.9),H=Math.round(h*1.9);const inner=decodeURIComponent(u.slice(u.indexOf(',')+1));
+      const svg=`<svg xmlns='http://www.w3.org/2000/svg' width='${W*2}' height='${H*2}'><g transform='translate(${(W-w)/2} ${(H-h)/2})'>${inner}</g><g transform='translate(${W+(W-w)/2} ${H+(H-h)/2})'>${inner}</g></svg>`;
+      u='data:image/svg+xml,'+encodeURIComponent(svg);size=`${W*2}px ${H*2}px`}
+    r.setProperty('--pat',`url("${u}")`);r.setProperty('--patsize',size);r.setProperty('--patrep',pt.size==='cover'||pt.size==='100% 100%'?'no-repeat':'repeat')}
   store.set('pattern',pt.id);document.querySelectorAll('.pt').forEach(b=>b.setAttribute('aria-pressed',b.dataset.id===pt.id))}
 const pt$=$('#pats');PATS.forEach(pt=>{const b=document.createElement('button');b.type='button';b.className='pt';b.dataset.id=pt.id;b.setAttribute('aria-label',pt.name);b.title=pt.name;
   b.style.backgroundImage=`url("${pt.preview.replace(/opacity='[\d.]+'/g,"opacity='.9'").replace(/stroke-width='[\d.]+'/g,"stroke-width='1.3'")}")`;b.style.backgroundSize=pt.id==='dots'?'22%':(pt.size==='cover'||pt.size==='100% 100%')?'cover':pt.id==='linen'?'14%':'55%';b.style.backgroundPosition='center';b.onclick=()=>applyPattern(pt.id);pt$.appendChild(b)});
