@@ -224,6 +224,8 @@ html.light .logo .seal{filter:brightness(.86) saturate(1.15) drop-shadow(0 1px 0
 .th::after{width:8px;height:8px;right:4px;bottom:4px}
 .ob-in{border:1px solid rgba(230,194,122,.45)!important}html.light .ob-in{border-color:rgba(166,124,46,.55)!important}
 .seg2 button{border:1px solid rgba(230,194,122,.4)!important}html.light .seg2 button{border-color:rgba(166,124,46,.5)!important}.seg2 button[aria-pressed="true"]{border-color:var(--gold)!important}
+#game header{height:64px;box-sizing:content-box}.hud{height:58px;justify-content:center}.hud .t{min-height:14px;line-height:14px}.hud .p{white-space:nowrap}
+#game{display:flex;flex-direction:column}#boardWrap{flex:none}#stacks{min-height:68px;box-sizing:border-box}
 </style>
 </head>
 <body>
@@ -605,7 +607,7 @@ function sceneURL(scene,variant){const k=scene+':'+variant;if(artCache.has(k))re
 
 // ---------- storage ----------
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-const APPV='1796616342';
+const APPV='1796617108';
 // always run the newest version: if the server has a newer copy than the one cached on this phone, reload once
 (()=>{if(location.protocol==='file:')return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&sessionStorage.getItem('qd_rl')!==m[1]){sessionStorage.setItem('qd_rl',m[1]);location.reload()}}).catch(()=>{})})();
 const store={get(k,d){try{const v=localStorage.getItem('qd_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('qd_'+k,JSON.stringify(v))}catch(e){}}};
