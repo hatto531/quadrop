@@ -79,14 +79,14 @@ html.mastermode,html.mastermode body{background-image:radial-gradient(70% 45% at
 @keyframes snapfade{0%{opacity:0}45%{opacity:1}100%{opacity:0}}
 .slot.target{border:1.5px dashed rgba(255,255,255,.6);background:rgba(255,255,255,.08)}
 .piece.done{z-index:15}
-.piece.hint{z-index:12;animation:hintp 1.6s ease-in-out infinite}
+.piece.hint{z-index:12;animation:hintsoft 3.2s ease-in-out infinite}@keyframes hintsoft{0%,100%{filter:brightness(1)}50%{filter:brightness(1.16)}}
 
-.hghost{position:absolute;pointer-events:none;z-index:14;border-radius:3px;box-shadow:0 0 0 2px #E9C77E,0 6px 16px rgba(0,0,0,.5);opacity:0;will-change:transform}.hghost.drop{background:linear-gradient(#E9C77E55,#E9C77E22);box-shadow:0 0 0 2px #E9C77E,0 0 18px rgba(233,199,126,.6)}
-#board.hinting .hintzone{background:rgba(217,178,102,.10)}
+.hghost{position:absolute;pointer-events:none;z-index:14;border-radius:3px;opacity:0;will-change:transform,opacity}.hghost.drop{background:linear-gradient(rgba(255,244,214,.38),rgba(255,244,214,0));border-radius:6px}
+#board.hinting .hintzone{display:none}
 #board.hinting .piece:not(.hint){filter:brightness(.45) saturate(.6);transition:filter .3s}
 @keyframes hintp{0%,100%{box-shadow:0 0 0 3px #E9C77E,0 0 22px rgba(233,199,126,.75)}50%{box-shadow:0 0 0 3px rgba(233,199,126,.5),0 0 8px rgba(233,199,126,.25)}}
 .hintcol{position:absolute;top:0;bottom:0;border:2px dashed rgba(255,255,255,.85);border-radius:4px;background:transparent;pointer-events:none;z-index:13}
-#stacks>.hint{box-shadow:0 0 0 3px #E9C77E,0 0 18px rgba(233,199,126,.6)}
+#stacks>.hint{animation:hintsoft 3.2s ease-in-out infinite;filter:brightness(1.1)}
 #hintMsg{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);border-color:rgba(233,199,126,.7)!important;font-size:13px!important;padding:8px 14px!important;transform:translateX(-50%);max-width:92vw;padding:10px 16px;border-radius:14px;background:rgba(10,16,32,.92);border:1px solid rgba(255,255,255,.18);color:#fff;font-size:14px;text-align:center;z-index:60;pointer-events:none}
 .sheenbox{position:absolute;overflow:hidden;border-radius:3px;pointer-events:none;z-index:31}
 .sheenbox::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,0) 35%,rgba(255,255,255,.32) 50%,rgba(255,255,255,0) 65%);background-size:260% 100%;background-position:120% 0;animation:sheen .7s ease-in-out both}
@@ -611,7 +611,7 @@ function sceneURL(scene,variant){const k=scene+':'+variant;if(artCache.has(k))re
 
 // ---------- storage ----------
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-const APPV='1797853875';
+const APPV='1797855024';
 // always run the newest version: if the server has a newer copy than the one cached on this phone, reload once
 (()=>{if(location.protocol==='file:')return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&sessionStorage.getItem('qd_rl')!==m[1]){sessionStorage.setItem('qd_rl',m[1]);location.reload()}}).catch(()=>{})})();
 const store={get(k,d){try{const v=localStorage.getItem('qd_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('qd_'+k,JSON.stringify(v))}catch(e){}}};
@@ -1028,18 +1028,16 @@ function showHint(){if(!st.board)return;
   const R=st.rows||4,mark=document.createElement('div');mark.className='hintzone';mark.style.left=(mv.col*S)+'px';mark.style.width=(2*S)+'px';mark.style.top=((R-2)*H)+'px';mark.style.height=(2*H)+'px';board$.appendChild(mark);
   st.hintStage=2;board$.classList.add('hinting');st.board.forEach(p=>{if(p&&p.img===mv.img){const e=els.get(p.id);if(e)e.classList.add('hint')}});
   ghostBuild(mv.img,mv.col)}
-function ghostBuild(img,col){const R=st.rows||4,list=[];st.board.forEach((p,i)=>{if(p&&p.img===img)list.push([p,i])});
+function ghostBuild(img,col){const R=st.rows||4,list=[];st.board.forEach((p,i)=>{if(p&&p.img===img)list.push(p)});
   const run=k=>{if(!board$.classList.contains('hinting'))return;board$.querySelectorAll('.hghost').forEach(e=>e.remove());
-    list.forEach(([p,i])=>{const g=document.createElement('div');g.className='hghost';const t=(R-2+(p.q>>1))*4+col+(p.q&1);
-      g.style.cssText=`left:0;top:0;width:${S}px;height:${H}px;background-image:url(${st.urls[img]});background-size:${2*S}px ${2*H}px;background-position:${-(p.q&1)*S}px ${-(p.q>>1)*H}px`;board$.appendChild(g);
-      const fx=(i&3)*S,fy=(i>>2)*H,tx=(t&3)*S,ty=(t>>2)*H;
-      g.animate([{transform:`translate(${fx}px,${fy}px) scale(1)`,opacity:0},{transform:`translate(${fx}px,${fy}px) scale(1.06)`,opacity:1,offset:.12},{transform:`translate(${tx}px,${ty}px) scale(1)`,opacity:1,offset:.5},{transform:`translate(${tx}px,${ty}px)`,opacity:1,offset:.85},{transform:`translate(${tx}px,${ty}px)`,opacity:0}],{duration:2200,easing:'cubic-bezier(.45,0,.25,1)',fill:'forwards'})});
-    if(k<2)clearHint.t=setTimeout(()=>run(k+1),2500)};run(1)}
-function ghostDrop(col){const d=stacks$.children[col];if(!d)return;const br=board$.getBoundingClientRect(),dr=d.getBoundingClientRect();
-  const run=k=>{if(!d.classList.contains('hint'))return;const g=document.createElement('div');g.className='hghost drop';g.style.cssText=`left:0;top:0;width:${S}px;height:${H}px`;board$.appendChild(g);
-    const fx=dr.left-br.left+(dr.width-S)/2,fy=dr.top-br.top,tx=col*S;
-    g.animate([{transform:`translate(${fx}px,${fy}px)`,opacity:0},{transform:`translate(${fx}px,${fy}px)`,opacity:1,offset:.15},{transform:`translate(${tx}px,0px)`,opacity:1,offset:.6},{transform:`translate(${tx}px,0px)`,opacity:0}],{duration:1600,easing:'cubic-bezier(.45,0,.25,1)',fill:'forwards'}).onfinish=()=>g.remove();
-    if(k<3)clearHint.t=setTimeout(()=>run(k+1),1900)};run(1)}
+    list.forEach(p=>{const g=document.createElement('div');g.className='hghost';const t=(R-2+(p.q>>1))*4+col+(p.q&1);
+      g.style.cssText=`left:${(t&3)*S}px;top:${(t>>2)*H}px;width:${S}px;height:${H}px;background-image:url(${st.urls[img]});background-size:${2*S}px ${2*H}px;background-position:${-(p.q&1)*S}px ${-(p.q>>1)*H}px`;board$.appendChild(g);
+      g.animate([{opacity:0},{opacity:.82,offset:.4},{opacity:.82,offset:.6},{opacity:0}],{duration:3000,easing:'ease-in-out',fill:'forwards'})});
+    if(k<3)clearHint.t=setTimeout(()=>run(k+1),3600)};run(1)}
+function ghostDrop(col){const d=stacks$.children[col];if(!d)return;
+  const run=k=>{if(!d.classList.contains('hint'))return;const g=document.createElement('div');g.className='hghost drop';g.style.cssText=`left:${col*S}px;top:0;width:${S}px;height:${2*H}px`;board$.appendChild(g);
+    g.animate([{opacity:0,transform:'translateY(-30%)'},{opacity:1,offset:.45},{opacity:0,transform:'translateY(10%)'}],{duration:2800,easing:'ease-in-out',fill:'forwards'}).onfinish=()=>g.remove();
+    if(k<3)clearHint.t=setTimeout(()=>run(k+1),3300)};run(1)}
 // shown after a hint took the player back to the mistake: the full answer (picture + place) for that position
 function showFix(){const cn=Array(st.nimg).fill(0);st.board.forEach(p=>p&&cn[p.img]++);const mv=nextWin(cn,st.stacks.map(s=>s.map(p=>p.img)),st.board.filter(p=>!p).length,400000);
   if(!mv||mv.type==='unknown'){hintMsg('Back to just before the mistake — try another way from here');return}
