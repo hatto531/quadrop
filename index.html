@@ -95,6 +95,12 @@ html.mastermode,html.mastermode body{background-image:radial-gradient(70% 45% at
 #fx .losered{position:absolute;inset:-2px;border-radius:6px;pointer-events:none;z-index:30;background:rgba(0,0,0,.12);box-shadow:inset 0 0 40px rgba(0,0,0,.18);animation:losered 2s ease both}
 @keyframes losered{0%{opacity:0}100%{opacity:1}}
 #board.lost .piece{filter:grayscale(.35) brightness(.94);transition:filter 2s ease}
+#lose .losecard{text-align:center;padding:22px 20px 24px}#lose .losecard h2{font-size:15px;letter-spacing:.22em;margin:0 0 18px;opacity:.85}
+.lrow{display:flex;gap:14px;justify-content:center;align-items:center}
+.lbtn{position:relative;width:56px;height:56px;border-radius:50%;border:1px solid var(--gold2);background:transparent;color:var(--gold);display:flex;align-items:center;justify-content:center;padding:0;transition:transform .2s ease,opacity .2s}
+.lbtn:active{transform:scale(.94)}.lbtn.main{width:70px;height:70px;background:linear-gradient(#E9C77E,#C9A15A);color:#2a2216;border:none;box-shadow:0 6px 16px rgba(0,0,0,.18)}
+.lbtn .hn{position:absolute;right:-2px;top:-2px;min-width:19px;height:19px;border-radius:10px;background:var(--surf);border:1px solid var(--gold2);color:var(--gold);font-size:10.5px;line-height:17px;text-align:center;font-weight:600;padding:0 3px}.lbtn .hn:empty{display:none}
+.lbtn.ad .hn{font-size:8.5px;letter-spacing:.04em}
 #lose{animation:losefade .9s ease both;background:rgba(5,9,18,.38)}html.light #lose{background:rgba(40,30,20,.18)}#lose .card{animation:losecard 1s cubic-bezier(.2,.7,.2,1) both}@keyframes losefade{from{opacity:0}to{opacity:1}}@keyframes losecard{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 #fx .losedim{position:absolute;inset:0;border-radius:4px;background:rgba(6,10,22,.38);pointer-events:none;z-index:30;animation:losedim .6s ease-out .9s both}
 @keyframes losedim{from{opacity:0}to{opacity:1}}
@@ -327,12 +333,14 @@ html.light .logo .seal{filter:brightness(.86) saturate(1.15) drop-shadow(0 1px 0
   </div>
 
   <div id="lose" class="overlay center hidden">
-    <div class="card" role="dialog" aria-label="No moves left">
+    <div class="card losecard" role="dialog" aria-label="A little stuck">
       <h2>A LITTLE STUCK</h2>
-      <p>No worries — go back and try another way.</p>
-      <button class="btn-gold" id="loseUndo" type="button" style="width:100%">UNDO</button>
-      <button class="btn-line" id="shufBtn" type="button" style="width:100%">SHUFFLE CARDS</button>
-      <p class="shuf-note" id="shufNote"></p><button class="btn-line" id="loseHint" type="button" style="width:100%">HINT</button><button class="btn-line" id="retryBtn" type="button" style="width:100%">RESTART LEVEL</button>
+      <div class="lrow">
+        <button class="lbtn main" id="loseUndo" type="button" aria-label="Go back"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><span class="hn"></span></button>
+        <button class="lbtn" id="shufBtn" type="button" aria-label="Shuffle cards"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg><span class="hn"></span></button>
+        <button class="lbtn" id="loseHint" type="button" aria-label="Hint"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2V16h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/></svg><span class="hn"></span></button>
+        <button class="lbtn" id="retryBtn" type="button" aria-label="Restart level"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+      </div><p class="shuf-note" id="shufNote" hidden></p>
     </div>
   </div>
 
@@ -612,7 +620,7 @@ function sceneURL(scene,variant){const k=scene+':'+variant;if(artCache.has(k))re
 
 // ---------- storage ----------
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-const APPV='1797855260';
+const APPV='1797855328';
 // always run the newest version: if the server has a newer copy than the one cached on this phone, reload once
 (()=>{if(location.protocol==='file:')return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&sessionStorage.getItem('qd_rl')!==m[1]){sessionStorage.setItem('qd_rl',m[1]);location.reload()}}).catch(()=>{})})();
 const store={get(k,d){try{const v=localStorage.getItem('qd_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('qd_'+k,JSON.stringify(v))}catch(e){}}};
@@ -856,14 +864,14 @@ $('#restartBtn').onclick=()=>{if(!st.busy){st.guide=false;clearHint();loadLevel(
 const SH={max:3,every:5*60*1000};
 function shufLeft(){let s=store.get('shuf',{n:3,t:Date.now()});const gain=Math.floor((Date.now()-s.t)/SH.every);if(gain>0&&s.n<SH.max){s.n=Math.min(SH.max,s.n+gain);s.t=s.n>=SH.max?Date.now():s.t+gain*SH.every}if(s.n>=SH.max)s.t=Date.now();store.set('shuf',s);return s}
 function shufUse(){const s=shufLeft();if(s.n>=SH.max)s.t=Date.now();s.n=Math.max(0,s.n-1);store.set('shuf',s)}
-function shufLabel(){const s=shufLeft();if(s.n>0){$('#shufBtn').textContent='SHUFFLE CARDS';$('#shufNote').textContent=`${s.n} of ${SH.max} free shuffles left`}
-  else{const m=Math.max(1,Math.ceil((SH.every-(Date.now()-s.t))/60000));$('#shufBtn').textContent='WATCH AD';$('#shufNote').textContent=`Watch a short ad to shuffle · next free one in ${m} min`}}
+function shufLabel(){const s=shufLeft(),b=$('#shufBtn');b.classList.toggle('ad',!(s.n>0));if(s.n>0){b.querySelector('.hn').textContent=s.n;$('#shufNote').textContent=`${s.n} of ${SH.max} free shuffles left`}
+  else{const m=Math.max(1,Math.ceil((SH.every-(Date.now()-s.t))/60000));b.querySelector('.hn').textContent='AD';$('#shufNote').textContent=`Watch a short ad to shuffle · next free one in ${m} min`}}
 // before the "no moves" card: one slow sheen across the whole board (same light as a win), with a few soft stars, then a gentle dim
 async function loseFlash(){clearTimeout(fxTimer);
   fx$.innerHTML='<div class="losered"></div>';board$.classList.add('lost');await wait(1300)}
 function clearLost(){board$.classList.remove('lost')}
-function showLose(){st.curOk=false;{const n=Math.min(st.undos||0,(st.hist||[]).length);const b=$('#loseUndo');b.style.display=n?'':'none';$('#shufBtn').className=n?'btn-line':'btn-gold';b.textContent='GO BACK · '+(st.undos||0)+' LEFT';
-  const k=$('#loseHint');k.style.display=(st.hints>0&&lastGood()>=0)?'':'none';k.textContent='A BETTER WAY · '+(st.hints||0)+' HINTS'}shufLabel();$('#lose').classList.remove('hidden')}
+function showLose(){st.curOk=false;{const n=Math.min(st.undos||0,(st.hist||[]).length);const b=$('#loseUndo');b.style.display=n?'':'none';b.querySelector('.hn').textContent=st.undos||'';$('#shufBtn').classList.toggle('main',!n);
+  const k=$('#loseHint');k.style.display=(st.hints>0&&lastGood()>=0)?'':'none';k.querySelector('.hn').textContent=st.hints||''}shufLabel();$('#lose').classList.remove('hidden')}
 function doShuffle(){fx$.innerHTML='';clearLost();const b=st.board,R=st.rows||4,N=4*R,rng=Math.random;
   let pool=b.filter(Boolean).concat(...st.stacks);
   const byImg={};pool.forEach(p=>(byImg[p.img]=byImg[p.img]||[]).push(p));
