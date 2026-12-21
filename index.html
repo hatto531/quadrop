@@ -80,11 +80,12 @@ html.mastermode,html.mastermode body{background-image:radial-gradient(70% 45% at
 .slot.target{border:1.5px dashed rgba(255,255,255,.6);background:rgba(255,255,255,.08)}
 .piece.done{z-index:15}
 .piece.hint{z-index:12;animation:hintp 1.6s ease-in-out infinite}
-#board.hinting .piece:not(.hint){filter:brightness(.4) saturate(.6);transition:filter .3s}
-@keyframes hintp{0%,100%{box-shadow:0 0 0 3px rgba(255,255,255,.95),0 0 22px rgba(255,255,255,.6)}50%{box-shadow:0 0 0 3px rgba(255,255,255,.45),0 0 6px rgba(255,255,255,.15)}}
+#board.hinting .hintzone{background:rgba(217,178,102,.10)}
+#board.hinting .piece:not(.hint){filter:brightness(.45) saturate(.6);transition:filter .3s}
+@keyframes hintp{0%,100%{box-shadow:0 0 0 3px #E9C77E,0 0 22px rgba(233,199,126,.75)}50%{box-shadow:0 0 0 3px rgba(233,199,126,.5),0 0 8px rgba(233,199,126,.25)}}
 .hintcol{position:absolute;top:0;bottom:0;border:2px dashed rgba(255,255,255,.85);border-radius:4px;background:transparent;pointer-events:none;z-index:13}
-#stacks>.hint{box-shadow:0 0 0 2px rgba(255,255,255,.85),0 0 16px rgba(255,255,255,.45)}
-#hintMsg{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 6px);font-size:13px!important;padding:8px 14px!important;transform:translateX(-50%);max-width:92vw;padding:10px 16px;border-radius:14px;background:rgba(10,16,32,.92);border:1px solid rgba(255,255,255,.18);color:#fff;font-size:14px;text-align:center;z-index:60;pointer-events:none}
+#stacks>.hint{box-shadow:0 0 0 3px #E9C77E,0 0 18px rgba(233,199,126,.6)}
+#hintMsg{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);border-color:rgba(233,199,126,.7)!important;font-size:13px!important;padding:8px 14px!important;transform:translateX(-50%);max-width:92vw;padding:10px 16px;border-radius:14px;background:rgba(10,16,32,.92);border:1px solid rgba(255,255,255,.18);color:#fff;font-size:14px;text-align:center;z-index:60;pointer-events:none}
 .sheenbox{position:absolute;overflow:hidden;border-radius:3px;pointer-events:none;z-index:31}
 .sheenbox::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,0) 35%,rgba(255,255,255,.32) 50%,rgba(255,255,255,0) 65%);background-size:260% 100%;background-position:120% 0;animation:sheen .7s ease-in-out both}
 #fx .losebox{position:absolute;inset:0;overflow:hidden;border-radius:4px;pointer-events:none;z-index:31}
@@ -210,7 +211,7 @@ html.light .logo .seal{filter:brightness(.86) saturate(1.15) drop-shadow(0 1px 0
 .looksave{display:grid;grid-template-columns:1fr auto auto;gap:8px;align-items:center;font-size:13px;color:var(--muted)}.looksave.hidden{display:none}.looksave .btn-line,.looksave .btn-gold{width:auto;height:40px;padding:0 16px;font-size:13px;box-shadow:none}
 .piece.autopick{z-index:14;box-shadow:0 0 0 1.5px rgba(255,255,255,.6),0 8px 18px rgba(0,0,0,.3)!important;transition:box-shadow .35s ease}
 #hintBtn,#undoBtn{position:relative}#undoBtn .hn{position:absolute;right:-3px;top:-3px;min-width:17px;height:17px;border-radius:9px;background:var(--surf);border:1px solid var(--gold2);color:var(--gold);font-size:10px;line-height:15px;text-align:center;font-weight:600}#undoBtn.off{opacity:.4}#hintBtn .hn{position:absolute;right:-3px;top:-3px;min-width:17px;height:17px;border-radius:9px;background:var(--surf);border:1px solid var(--gold2);color:var(--gold);font-size:10px;line-height:15px;text-align:center;font-weight:600}#hintBtn .hn:empty{display:none}#hintBtn.empty{opacity:.45}
-.hintzone{position:absolute;pointer-events:none;z-index:13;border-radius:6px;background:rgba(255,255,255,.10);box-shadow:inset 0 0 0 2px rgba(255,255,255,.55),inset 0 0 24px rgba(255,255,255,.18);animation:hzone 2.4s ease-in-out infinite}
+.hintzone{position:absolute;pointer-events:none;z-index:13;border-radius:6px;background:rgba(233,199,126,.08);box-shadow:inset 0 0 0 3px #E9C77E,inset 0 0 26px rgba(233,199,126,.35);animation:hzone 2.4s ease-in-out infinite}
 @keyframes hzone{0%,100%{opacity:.55}50%{opacity:1}}
 #undoBtn.warn,#hintBtn.warn{animation:qwarn 2.2s ease-in-out infinite;opacity:1}@keyframes qwarn{0%,100%{box-shadow:0 0 0 0 rgba(217,178,102,0)}50%{box-shadow:0 0 0 3px rgba(217,178,102,.55),0 0 14px rgba(217,178,102,.45)}}
 #sndBtn{display:none!important}
@@ -608,7 +609,7 @@ function sceneURL(scene,variant){const k=scene+':'+variant;if(artCache.has(k))re
 
 // ---------- storage ----------
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-const APPV='1797846669';
+const APPV='1797848227';
 // always run the newest version: if the server has a newer copy than the one cached on this phone, reload once
 (()=>{if(location.protocol==='file:')return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&sessionStorage.getItem('qd_rl')!==m[1]){sessionStorage.setItem('qd_rl',m[1]);location.reload()}}).catch(()=>{})})();
 const store={get(k,d){try{const v=localStorage.getItem('qd_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('qd_'+k,JSON.stringify(v))}catch(e){}}};
@@ -1023,15 +1024,15 @@ function showHint(){if(!st.board)return;
   st.hints--;hintBadge();st.hintKey=key;
   if(mv.type==='drop'){const d=stacks$.children[mv.col];if(d)d.classList.add('hint');st.hintStage=2;hintMsg('A card from the glowing pile would help');return}
   const R=st.rows||4,mark=document.createElement('div');mark.className='hintzone';mark.style.left=(mv.col*S)+'px';mark.style.width=(2*S)+'px';mark.style.top=((R-2)*H)+'px';mark.style.height=(2*H)+'px';board$.appendChild(mark);
-  if(again){st.hintStage=2;st.board.forEach(p=>{if(p&&p.img===mv.img){const e=els.get(p.id);if(e)e.classList.add('hint')}});hintMsg('This picture fits there')}
-  else{st.hintStage=1;hintMsg(['Try building on the left side','Try building in the middle','Try building on the right side'][mv.col]+' — tap again to see which picture')}}
+  st.hintStage=2;board$.classList.add('hinting');st.board.forEach(p=>{if(p&&p.img===mv.img){const e=els.get(p.id);if(e)e.classList.add('hint')}});
+  hintMsg('Build the glowing picture in the gold frame · '+st.hints+(st.hints===1?' hint':' hints')+' left')}
 // shown after a hint took the player back to the mistake: the full answer (picture + place) for that position
 function showFix(){const cn=Array(st.nimg).fill(0);st.board.forEach(p=>p&&cn[p.img]++);const mv=nextWin(cn,st.stacks.map(s=>s.map(p=>p.img)),st.board.filter(p=>!p).length,400000);
   if(!mv||mv.type==='unknown'){hintMsg('Back to just before the mistake — try another way from here');return}
   st.hintKey=boardKey();st.hintStage=2;
   if(mv.type==='drop'){const d=stacks$.children[mv.col];if(d)d.classList.add('hint');hintMsg('This is where it went wrong — a card from the glowing pile works here');return}
   const R=st.rows||4,mark=document.createElement('div');mark.className='hintzone';mark.style.left=(mv.col*S)+'px';mark.style.width=(2*S)+'px';mark.style.top=((R-2)*H)+'px';mark.style.height=(2*H)+'px';board$.appendChild(mark);
-  st.board.forEach(p=>{if(p&&p.img===mv.img){const e=els.get(p.id);if(e)e.classList.add('hint')}});hintMsg('This is where it went wrong — build this picture there instead')}
+  board$.classList.add('hinting');st.board.forEach(p=>{if(p&&p.img===mv.img){const e=els.get(p.id);if(e)e.classList.add('hint')}});hintMsg('Back to where it went wrong — build the glowing picture in the gold frame')}
 $('#hintBtn').onclick=()=>{if(!st.busy)showHint()};
 $('#loseHint').onclick=()=>{$('#lose').classList.add('hidden');showHint()};
 board$.addEventListener('pointerdown',()=>{if(document.querySelector('.piece.hint,.hintcol'))clearHint()},true);
