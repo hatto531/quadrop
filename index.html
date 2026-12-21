@@ -92,9 +92,10 @@ html.mastermode,html.mastermode body{background-image:radial-gradient(70% 45% at
 .sheenbox::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,0) 35%,rgba(255,255,255,.32) 50%,rgba(255,255,255,0) 65%);background-size:260% 100%;background-position:120% 0;animation:sheen .7s ease-in-out both}
 #fx .losebox{position:absolute;inset:0;overflow:hidden;border-radius:4px;pointer-events:none;z-index:31}
 #fx .losebox::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,rgba(255,255,255,0) 38%,rgba(255,255,255,.28) 50%,rgba(255,255,255,0) 62%);background-size:260% 100%;background-position:120% 0;animation:sheen 1.1s ease-in-out both}
-#fx .losered{position:absolute;inset:-2px;border-radius:6px;pointer-events:none;z-index:30;background:rgba(0,0,0,.42);box-shadow:inset 0 0 0 1px rgba(0,0,0,.5),inset 0 0 46px rgba(0,0,0,.55);animation:losered 1.4s ease-in-out both}
+#fx .losered{position:absolute;inset:-2px;border-radius:6px;pointer-events:none;z-index:30;background:rgba(0,0,0,.12);box-shadow:inset 0 0 40px rgba(0,0,0,.18);animation:losered 2s ease both}
 @keyframes losered{0%{opacity:0}100%{opacity:1}}
-#board.lost .piece{filter:grayscale(.85) brightness(.8);transition:filter 1.1s ease}
+#board.lost .piece{filter:grayscale(.35) brightness(.94);transition:filter 2s ease}
+#lose{animation:losefade .9s ease both;background:rgba(5,9,18,.38)}html.light #lose{background:rgba(40,30,20,.18)}#lose .card{animation:losecard 1s cubic-bezier(.2,.7,.2,1) both}@keyframes losefade{from{opacity:0}to{opacity:1}}@keyframes losecard{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 #fx .losedim{position:absolute;inset:0;border-radius:4px;background:rgba(6,10,22,.38);pointer-events:none;z-index:30;animation:losedim .6s ease-out .9s both}
 @keyframes losedim{from{opacity:0}to{opacity:1}}
 @keyframes sheen{0%{background-position:120% 0;opacity:1}80%{opacity:1}100%{background-position:-60% 0;opacity:0}}
@@ -327,11 +328,11 @@ html.light .logo .seal{filter:brightness(.86) saturate(1.15) drop-shadow(0 1px 0
 
   <div id="lose" class="overlay center hidden">
     <div class="card" role="dialog" aria-label="No moves left">
-      <h2>NO MOVES LEFT</h2>
-      <p>None of the images on the board can be completed with the cards you have.</p>
-      <button class="btn-gold" id="shufBtn" type="button">SHUFFLE CARDS</button>
-      <p class="shuf-note" id="shufNote"></p>
-      <button class="btn-line" id="loseUndo" type="button" style="width:100%">UNDO</button><button class="btn-line" id="loseHint" type="button" style="width:100%">HINT</button><button class="btn-line" id="retryBtn" type="button" style="width:100%">RESTART LEVEL</button>
+      <h2>A LITTLE STUCK</h2>
+      <p>No worries — go back and try another way.</p>
+      <button class="btn-gold" id="loseUndo" type="button" style="width:100%">UNDO</button>
+      <button class="btn-line" id="shufBtn" type="button" style="width:100%">SHUFFLE CARDS</button>
+      <p class="shuf-note" id="shufNote"></p><button class="btn-line" id="loseHint" type="button" style="width:100%">HINT</button><button class="btn-line" id="retryBtn" type="button" style="width:100%">RESTART LEVEL</button>
     </div>
   </div>
 
@@ -611,7 +612,7 @@ function sceneURL(scene,variant){const k=scene+':'+variant;if(artCache.has(k))re
 
 // ---------- storage ----------
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-const APPV='1797855024';
+const APPV='1797855139';
 // always run the newest version: if the server has a newer copy than the one cached on this phone, reload once
 (()=>{if(location.protocol==='file:')return;fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const APPV='(\d+)'/);if(m&&m[1]!==APPV&&sessionStorage.getItem('qd_rl')!==m[1]){sessionStorage.setItem('qd_rl',m[1]);location.reload()}}).catch(()=>{})})();
 const store={get(k,d){try{const v=localStorage.getItem('qd_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('qd_'+k,JSON.stringify(v))}catch(e){}}};
@@ -762,7 +763,7 @@ async function resolve(){let hit=0;
   if(st.done===st.nimg){st.busy=true;st.guide=false;clearHint();sfx('level');toast((isMaster(st.idx)?'MASTER LEVEL ':isHard(st.idx)?'HARD LEVEL ':'LEVEL ')+(st.idx+1)+' COMPLETE');await wait(1400);$('#toast').classList.add('out');await wait(350);hideToast();$('#toast').classList.remove('out');loadLevel(st.idx+1);return}
   const cnt=Array(st.nimg).fill(0);st.board.forEach(p=>p&&cnt[p.img]++);
   const empties=st.board.filter(p=>!p).length,canDraw=empties>0&&st.stacks.some(s=>s.length);
-  if(!cnt.includes(4)&&!canDraw){await wait(250);await loseFlash();showLose();return}
+  if(!cnt.includes(4)&&!canDraw){await wait(400);await loseFlash();showLose();return}
 }
 function toast(t){$('#toastTxt').textContent=t;$('#toast').classList.remove('hidden')}
 function hideToast(){$('#toast').classList.add('hidden')}
@@ -853,10 +854,10 @@ function shufLabel(){const s=shufLeft();if(s.n>0){$('#shufBtn').textContent='SHU
   else{const m=Math.max(1,Math.ceil((SH.every-(Date.now()-s.t))/60000));$('#shufBtn').textContent='WATCH AD';$('#shufNote').textContent=`Watch a short ad to shuffle · next free one in ${m} min`}}
 // before the "no moves" card: one slow sheen across the whole board (same light as a win), with a few soft stars, then a gentle dim
 async function loseFlash(){clearTimeout(fxTimer);
-  fx$.innerHTML='<div class="losered"></div>';board$.classList.add('lost');await wait(1600)}
+  fx$.innerHTML='<div class="losered"></div>';board$.classList.add('lost');await wait(1300)}
 function clearLost(){board$.classList.remove('lost')}
-function showLose(){st.curOk=false;{const n=Math.min(st.undos||0,(st.hist||[]).length);const b=$('#loseUndo');b.style.display=n?'':'none';b.textContent='GO BACK TO MY MISTAKE · '+(st.undos||0)+' LEFT';
-  const k=$('#loseHint');k.style.display=(st.hints>0&&lastGood()>=0)?'':'none';k.textContent='SHOW WHERE IT WENT WRONG · '+(st.hints||0)+' HINTS'}shufLabel();$('#lose').classList.remove('hidden')}
+function showLose(){st.curOk=false;{const n=Math.min(st.undos||0,(st.hist||[]).length);const b=$('#loseUndo');b.style.display=n?'':'none';$('#shufBtn').className=n?'btn-line':'btn-gold';b.textContent='GO BACK · '+(st.undos||0)+' LEFT';
+  const k=$('#loseHint');k.style.display=(st.hints>0&&lastGood()>=0)?'':'none';k.textContent='A BETTER WAY · '+(st.hints||0)+' HINTS'}shufLabel();$('#lose').classList.remove('hidden')}
 function doShuffle(){fx$.innerHTML='';clearLost();const b=st.board,R=st.rows||4,N=4*R,rng=Math.random;
   let pool=b.filter(Boolean).concat(...st.stacks);
   const byImg={};pool.forEach(p=>(byImg[p.img]=byImg[p.img]||[]).push(p));
